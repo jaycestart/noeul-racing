@@ -1,0 +1,3 @@
+export default async({ev,shot,wait})=>{await ev('NR.hold=true;NR.SV.seen=1');await ev('NR.step(.5)');await shot('title');
+ await ev('NR.SV.gold=9000;NR.open(NR.M_garage());NR.setShow(+"'+(process.env.CAR||4)+'");NR.step(3)');await shot('garage');
+ for(const i of[0,1,2,3]){if(process.env.T&&!process.env.T.includes(i))continue;console.log(i,await ev(`(()=>{const t=performance.now();NR.startRace({mode:'race',track:${i}});NR.step(2);return performance.now()-t|0})()`));await shot('t'+i+'_grid');for(const s of[8,14,16]){await ev(`NR.step(${s})`);await shot('t'+i+'_'+s)}console.log(await ev('JSON.stringify([NR.ren.info.render.calls,NR.ren.info.render.triangles,NR.size()])'))}}
