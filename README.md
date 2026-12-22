@@ -10,8 +10,8 @@
 |---|---|---|---|
 | 가속 / 브레이크 | ↑ ↓ 또는 W S | W S | ↑ ↓ |
 | 방향 | ← → 또는 A D | A D | ← → |
-| 드리프트 | Space | Space | . 또는 오른쪽 Shift |
-| 니트로 | X 또는 Enter | F | / 또는 Enter |
+| 드리프트 | Space | Space | . 또는 오른쪽 Ctrl |
+| 니트로 | Shift 또는 X | 왼쪽 Shift 또는 F | 오른쪽 Shift 또는 / |
 | 길로 돌아오기 | R | R | , |
 
 C 시점, Esc 멈춤.
