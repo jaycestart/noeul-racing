@@ -1,0 +1,11 @@
+// PLAYVERSE 통합 계정: 골드, 차, 기록을 계정에 저장한다. 창과 로그인 상태는 포털의 account.js 가 맡는다
+const PV_SRC=(/^(jaycestart\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)?'':'https://jaycestart.github.io')+'/playverse/account.js?v=1';
+const reTitle=()=>{if(mode==='menu'&&MN?.logo)show()};let pvP=null;
+const pvLoad=()=>pvP||(pvP=new Promise((ok,no)=>{const s=document.createElement('script');s.src=PV_SRC;s.onload=ok;s.onerror=()=>{pvP=null;s.remove();no()};document.head.append(s)}).then(()=>{
+  const put=d=>{const q=Object.assign(JSON.parse(JSON.stringify(DEF)),d);for(const k in SV)delete SV[k];Object.assign(SV,q);save();if(mode==='menu'){setShow(SV.car);reTitle()}};
+  // 화질과 소리는 기기마다 다르니 계정에 올리지 않고 그대로 둔다
+  const own=()=>({gq:SV.gq,mus:SV.mus,sfx:SV.sfx});
+  const S=PV.sync('noeul',{name:'노을 질주',get:()=>{const{gq,mus,sfx,...o}=SV;return o},set:d=>quiet(()=>put({...d,...own()})),played:d=>d.xp>0||d.gold>0||(d.own||[]).length>1,sum:d=>`골드 ${(d.gold||0).toLocaleString()}, 차 ${(d.own||[]).length}대, 경험치 ${d.xp||0}`,reset:()=>quiet(()=>put({...own(),seen:SV.seen}))});
+  const quiet=f=>{acct=null;try{f()}finally{acct=S}};acct=S;PV.on(()=>{if(PV.user&&!SV.name){SV.name=PV.user.id.slice(0,8);save()}reTitle()})}));
+function openAcct(){pvLoad().then(()=>PV.open()).then(reTitle).catch(()=>{})}
+pvLoad().catch(()=>{});

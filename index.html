@@ -49,7 +49,7 @@ const t="160",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
 // 저장과 설정
 const DEF={gold:0,xp:0,car:0,own:[0],ups:{},col:{},best:{},ghost:{},gq:1,mus:6,sfx:8,auto:0,diff:0,track:0,cam:0,seen:0,name:'',p2car:1,p2col:1,bots:1};
 let SV;try{SV=Object.assign({},DEF,JSON.parse(localStorage.getItem('noeul-racing')||'{}'))}catch(e){SV={...DEF}}
-SV=JSON.parse(JSON.stringify(SV));const save=()=>{try{localStorage.setItem('noeul-racing',JSON.stringify(SV))}catch(e){}};
+SV=JSON.parse(JSON.stringify(SV));const save=()=>{try{localStorage.setItem('noeul-racing',JSON.stringify(SV))}catch(e){}acct?.touch()};let acct=null;
 const upsOf=c=>SV.ups[c]??={eng:0,tur:0,tir:0,nit:0},colOf=c=>SV.col[c]??c%5;
 const lvOf=()=>{let l=1,x=SV.xp;while(x>=100+l*60){x-=100+l*60;l++}return{l,x,n:100+l*60}};
 
@@ -545,7 +545,7 @@ function menuKey(k){const its=MN.items(),n=its.length;if(k==='ArrowUp'||k==='Arr
   else if(k==='Enter'){const q=its[sel];if(q?.go){sfx('ok');q.go()}else if(q?.lr){q.lr(1);sfx('move');save();show()}}
   else if(k==='Escape'&&MN.back){sfx('move');MN.back()}}
 const cyc=(o,k,n)=>d=>{o[k]=(o[k]+d+n)%n};
-const M_title=()=>({logo:1,items:()=>[{t:'단판 레이스',go:()=>open(M_track('race'),SV.track)},{t:'그랑프리',go:()=>open(M_gp())},{t:'타임 어택',go:()=>open(M_track('time'),SV.track)},{t:'친구와 달리기',go:()=>open(M_friend())},{t:'차고',go:()=>open(M_garage())},{t:'설정',go:()=>open(M_set(()=>open(M_title(),5)))},{t:'조작법',go:()=>open(M_help(()=>open(M_title(),6)))}],foot:()=>['트랙 하나를 골라 7대와 겨룹니다.','네 트랙을 이어 달려 점수로 우승을 가립니다.','혼자 달리며 내 최고 기록의 유령차와 겨룹니다.','한 화면을 나눠 둘이 달리거나, 방 번호로 온라인에서 만납니다.','새 차를 사고 강화합니다.','그래픽, 소리, 자동 가속','키보드 사용법'][sel]});
+const M_title=()=>({logo:1,items:()=>[{t:'단판 레이스',go:()=>open(M_track('race'),SV.track)},{t:'그랑프리',go:()=>open(M_gp())},{t:'타임 어택',go:()=>open(M_track('time'),SV.track)},{t:'친구와 달리기',go:()=>open(M_friend())},{t:'차고',go:()=>open(M_garage())},{t:'설정',go:()=>open(M_set(()=>open(M_title(),5)))},{t:'조작법',go:()=>open(M_help(()=>open(M_title(),6)))},{t:window.PV?.user?'내 계정':'로그인',v:window.PV?.user?.id,go:openAcct}],foot:()=>['트랙 하나를 골라 7대와 겨룹니다.','네 트랙을 이어 달려 점수로 우승을 가립니다.','혼자 달리며 내 최고 기록의 유령차와 겨룹니다.','한 화면을 나눠 둘이 달리거나, 방 번호로 온라인에서 만납니다.','새 차를 사고 강화합니다.','그래픽, 소리, 자동 가속','키보드 사용법','PLAYVERSE 아이디로 기록을 저장합니다. 다른 기기에서도 이어집니다.'][sel]});
 const locked=i=>lvOf().l<TRACKS[i].lv;
 const M_track=mode=>({title:mode==='time'?'타임 어택':'단판 레이스',back:()=>open(M_title(),mode==='time'?2:0),onSel:i=>{SV.track=i},items:()=>TRACKS.map((t,i)=>({t:t.name,v:locked(i)?`레벨 ${t.lv}에 열림`:'★'.repeat(t.diff),dim:locked(i),go:()=>{if(locked(i)){sfx('no');return}SV.track=i;save();startRace({mode,track:i})}})),lr:mode==='race'?cyc(SV,'diff',3):null,
   head:()=>mode==='race'?`<div class="dif">${DN.map((d,i)=>`<span class="${i===SV.diff?'on':''}">${d}</span>`).join('')}</div>`:'',side:i=>{const t=TRACKS[i],b=SV.best[t.id]||{};return`${mapSvg(i)}<h3>${t.name}</h3><p>${t.sub}</p><table><tr><td>길이</td><td>${(getT(i).len/1000).toFixed(1)}km × ${t.laps}바퀴</td></tr><tr><td>최고 한 바퀴</td><td>${fmt(b.lap)}</td></tr><tr><td>최고 완주</td><td>${fmt(b.total)}</td></tr></table>`},keys:'<b>↑↓</b> 트랙 '+(mode==='race'?'<b>←→</b> 난이도 ':'')+'<b>Enter</b> 출발 <b>Esc</b> 뒤로'});
@@ -830,6 +830,19 @@ function netMsg(o){const n=NET;
   else if(o.t==='rdy'&&!n.role){n.rdy=1;netRun()}else if(o.t==='run'&&n.role&&R)R.wait=0;
   else if(o.t==='s'&&R&&R.mode==='net'&&Array.isArray(o.c))for(const a of o.c)if(Array.isArray(a)){const c=R.cars[a[0]];if(c&&c.net)unpackCar(R.T,c,a)}}
 function netTick(dt){if(!NET||!R||R.mode!=='net'||NET.lost)return;NET.tx+=dt;if(NET.tx<(NET.link.relay?.25:.066))return;NET.tx=0;NET.link.send({t:'s',c:R.cars.filter(c=>!c.net).map(packCar)})}
+
+// ---- 08c_account.js
+// PLAYVERSE 통합 계정: 골드, 차, 기록을 계정에 저장한다. 창과 로그인 상태는 포털의 account.js 가 맡는다
+const PV_SRC=(/^(jaycestart\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)?'':'https://jaycestart.github.io')+'/playverse/account.js?v=1';
+const reTitle=()=>{if(mode==='menu'&&MN?.logo)show()};let pvP=null;
+const pvLoad=()=>pvP||(pvP=new Promise((ok,no)=>{const s=document.createElement('script');s.src=PV_SRC;s.onload=ok;s.onerror=()=>{pvP=null;s.remove();no()};document.head.append(s)}).then(()=>{
+  const put=d=>{const q=Object.assign(JSON.parse(JSON.stringify(DEF)),d);for(const k in SV)delete SV[k];Object.assign(SV,q);save();if(mode==='menu'){setShow(SV.car);reTitle()}};
+  // 화질과 소리는 기기마다 다르니 계정에 올리지 않고 그대로 둔다
+  const own=()=>({gq:SV.gq,mus:SV.mus,sfx:SV.sfx});
+  const S=PV.sync('noeul',{name:'노을 질주',get:()=>{const{gq,mus,sfx,...o}=SV;return o},set:d=>quiet(()=>put({...d,...own()})),played:d=>d.xp>0||d.gold>0||(d.own||[]).length>1,sum:d=>`골드 ${(d.gold||0).toLocaleString()}, 차 ${(d.own||[]).length}대, 경험치 ${d.xp||0}`,reset:()=>quiet(()=>put({...own(),seen:SV.seen}))});
+  const quiet=f=>{acct=null;try{f()}finally{acct=S}};acct=S;PV.on(()=>{if(PV.user&&!SV.name){SV.name=PV.user.id.slice(0,8);save()}reTitle()})}));
+function openAcct(){pvLoad().then(()=>PV.open()).then(reTitle).catch(()=>{})}
+pvLoad().catch(()=>{});
 
 // ---- 09_main.js
 // 진행: 경주 시작·입력·카메라·HUD
