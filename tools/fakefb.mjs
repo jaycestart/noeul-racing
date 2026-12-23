@@ -1,0 +1,8 @@
+// 시험용 가짜 Firebase. 진짜 account.js 와 함께 쓴다. id 가 있으면 이미 로그인한 상태로 시작한다
+export const fake=(id,cloud,bad)=>`(()=>{window.BAD=${!!bad};const L=k=>JSON.parse(localStorage.getItem(k)||'null'),W=(k,v)=>localStorage.setItem(k,JSON.stringify(v));if(!L('fk')&&${!!cloud})W('fk',{noeul:${JSON.stringify(cloud||null)}});
+ const ID=${JSON.stringify(id||'')};if(ID){localStorage.setItem('pv-acc',ID);W('fs',{uid:'u1',email:ID+'@x'})}
+ const get=p=>{let v=L('fk')||{};for(const k of p.split('/').slice(2))v=v?.[k];return v??null},sn=v=>({val:()=>v});
+ const ref=p=>({on(e,f){f(sn(0))},once:async()=>{if(window.BAD)throw Error('막힘');await new Promise(r=>setTimeout(r,300));return sn(p.startsWith('users/')?get(p):null)},update:async()=>{},set:async()=>{},remove:async()=>{},transaction:async f=>{if(window.BAD)throw Error('막힘');await new Promise(r=>setTimeout(r,200));const o=L('fk')||{},v=f(o.noeul??null);if(v===undefined)return{committed:false};o.noeul=v;W('fk',o);return{committed:true}}});
+ const database=()=>({ref});database.ServerValue={TIMESTAMP:0};let cb=()=>{};const err=c=>Object.assign(Error(c),{code:c}),go=u=>{W('fs',u);setTimeout(()=>cb(u),100);return{user:u}},A={onAuthStateChanged:f=>{cb=f;setTimeout(()=>f(L('fs')),200)},
+  signInWithEmailAndPassword:async(e,p)=>{const u=(L('fu')||{})[e];if(!u||u!==p)throw err('auth/invalid-credential');return go({uid:'u1',email:e})},createUserWithEmailAndPassword:async(e,p)=>{const a=L('fu')||{};if(a[e])throw err('auth/email-already-in-use');a[e]=p;W('fu',a);return go({uid:'u1',email:e})},signOut:async()=>{go(null)}};
+ const app={name:'[DEFAULT]',auth:()=>A,database};window.firebase={apps:[app],initializeApp:()=>app,auth:{},database}})()`;

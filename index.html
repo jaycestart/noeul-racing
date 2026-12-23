@@ -41,6 +41,7 @@ body.touch #hud.on~#tc{display:block}#tc{position:fixed;inset:0;touch-action:non
 body.touch #map{left:max(2.5vw,env(safe-area-inset-left));bottom:auto;top:24vh;width:26vh;height:26vh}body.touch #stand{display:none}body.touch #pos b{font-size:4.2em}body.touch #spd{right:auto;bottom:auto;top:23vh;left:calc(max(2.5vw,env(safe-area-inset-left)) + 29vh);width:27vh;height:27vh}body.touch #nit{right:auto;left:50%;margin-left:calc(var(--u)*-13);bottom:3vh}body.touch #nl{display:none}body.touch #coin{top:25vh}body.touch #dr{bottom:44vh}body.touch #draft{bottom:47vh}
 @media(orientation:portrait){body.touch #rot{display:grid;place-items:center;position:fixed;inset:0;background:#141228f2;z-index:8;font-size:20px;font-weight:700}}
 body.touch #lap{top:1.5vh;font-size:.8em}body.touch #time{top:13vh}body.touch .pane{height:calc(100% - var(--u)*7.5);padding-bottom:1em}body.touch .pane:not(:has(~.keys .bk)){height:100%}
+body.touch input,.pv-bg,.pv-bg *{-webkit-user-select:text;user-select:text;touch-action:auto}
 </style></head><body>
 <canvas id="gl"></canvas><div id="hud"><div id="pos"></div><div id="stand"></div><div id="lap"></div><div id="time"></div><div id="coin"></div><canvas id="map" width="252" height="252"></canvas><canvas id="spd" width="260" height="260"></canvas><div id="nl">니트로 (Shift)</div><div id="nit"><i></i></div><div id="dr"></div><div id="draft">바람 타기! 속도 증가</div><div id="wrong">반대 방향입니다</div></div><div id="h2"><div id="q1" class="q"><div class="p"></div><div class="l"></div><div class="s"></div><div class="n"><i></i></div></div><div id="q2" class="q"><div class="p"></div><div class="l"></div><div class="s"></div><div class="n"><i></i></div></div><canvas id="map2" width="252" height="252"></canvas></div><div id="tc"><div id="ts"><b>◀</b><i></i><b>▶</b></div><button id="tb">브레이크</button><button id="td">드리프트</button><button id="tn">부스트</button><div id="tt"><button data-k="Escape">멈춤</button><button data-k="KeyC">시점</button><button data-k="KeyR">복귀</button><button data-k="KeyT" class="dv">자동</button></div></div><div id="rot"><span>휴대폰을 가로로 돌려 주세요</span></div><div id="msg"></div><div id="msg2"></div><div id="ui"></div><div id="load"><span id="ld">길을 까는 중…</span></div>
 <script>/*! PeerJS 1.5.5 — MIT License, Copyright (c) 2015 Michelle Bu and Eric Zhang, http://peerjs.com */
@@ -727,7 +728,9 @@ const $=s=>document.querySelector(s),fmt=t=>t==null||!isFinite(t)?'--:--.--':`${
 let MN=null,sel=0;const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));const mapPath=(T,w=200)=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[x,z]of T.p){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,z);d=Math.max(d,z)}const k=(w-30)/Math.max(b-a,d-c),X=x=>w/2-(x-(a+b)/2)*k,Y=z=>w/2-(z-(c+d)/2)*k;return{X,Y,k}};
 const trk={};const getT=i=>trk[i]??=buildTrack(ALL[i]);
 function mapSvg(i){const T=getT(i),m=mapPath(T.def);let s='';for(let k=0;k<T.N;k+=4)s+=(k?'L':'M')+m.X(T.X[k]).toFixed(1)+' '+m.Y(T.Z[k]).toFixed(1);return`<svg viewBox="0 0 200 200"><path d="${s}Z" fill="none" stroke="#0008" stroke-width="11"/><path d="${s}Z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><circle cx="${m.X(0)}" cy="${m.Y(0)}" r="6" fill="#ff5a3c"/></svg>`}
-function open(m,s=0){MN=m;sel=s;show()}
+// 로그인해야 할 수 있다. 전에 로그인한 기기는 인터넷이 끊겨도 된다(pv-acc 는 로그아웃하면 지워진다)
+const signed=()=>{if(window.PV?.user)return true;try{return!!localStorage.getItem('pv-acc')}catch(e){return false}};
+function open(m,s=0){if(mode==='menu'&&!m.free&&!signed()){m=M_gate();s=0}MN=m;sel=s;show()}
 function show(){const u=$('#ui'),sc=u.querySelector('.pane')?.scrollTop||0,same=show.m===MN;show.m=MN;document.body.classList.toggle('touch',!!SV.touch);if(!MN){u.className='';u.innerHTML='';return}const its=MN.items();sel=clamp(sel,0,Math.max(0,its.length-1));while(its[sel]?.skip&&sel<its.length-1)sel++;const L=lvOf();
   u.className='on '+(MN.cls||'');u.innerHTML=`<div class="top">${MN.noBar?'':`<span>레벨 <b>${L.l}</b><i class="xp"><i style="width:${L.x/L.n*100}%"></i></i></span><span class="gold">골드 <b>${SV.gold.toLocaleString()}</b></span>`}</div><div class="pane">${MN.logo?'<h1>노을 질주</h1><p class="tag">'+(SV.touch?'손가락으로 달리는 3D 레이싱':'키보드로만 달리는 3D 레이싱')+'</p>':`<h2>${MN.title}</h2>`}${MN.head?MN.head():''}<div class="list">${its.map((q,i)=>`<div class="it ${i===sel?'sel':''} ${q.dim?'dim':''}" data-i="${i}"><span class="n">${q.t}</span>${q.v!=null?`<span class="v">${q.lr?'<em>◀</em>':''}${q.v}${q.lr?'<em>▶</em>':''}</span>`:''}${q.inp!=null?`<input value="${esc(q.inp)}" maxlength="${q.max||8}" ${q.num?'inputmode="numeric"':''} placeholder="${q.ph||''}" autocomplete="off" spellcheck="false">`:''}</div>`).join('')}</div>${MN.foot?`<div class="foot">${MN.foot(its[sel])}</div>`:''}</div>${MN.side?`<div class="side">${MN.side(sel)}</div>`:''}<div class="keys">${SV.touch?(MN.back?'<button class="bk">◀ 뒤로</button>':''):MN.keys||'<b>↑↓</b> 고르기 <b>Enter</b> 결정'+(MN.back?' <b>Esc</b> 뒤로':'')}</div>`;const pn=u.querySelector('.pane');if(same)pn.scrollTop=sc;const se=u.querySelector('.sel');if(se&&pn.scrollHeight>pn.clientHeight+4){const a=se.offsetTop-pn.scrollTop,h=pn.clientHeight;if(a<h*.18)pn.scrollTop=sel?se.offsetTop-h*.18:0;else if(a>h*.72)pn.scrollTop=se.offsetTop-h*.72}
   u.querySelectorAll('input').forEach(e=>{const q=its[+e.parentNode.dataset.i];e.oninput=()=>{if(q.num)e.value=e.value.replace(/\D/g,'');q.set(e.value)}});const fi=u.querySelector('.sel input');if(fi){fi.focus();fi.setSelectionRange(9,9)}else if(document.activeElement?.tagName==='INPUT')document.activeElement.blur();
@@ -740,6 +743,7 @@ function menuKey(k){const its=MN.items(),n=its.length;if(k==='ArrowUp'||k==='Arr
   else if(k==='Enter'){const q=its[sel];if(q?.go){sfx('ok');q.go()}else if(q?.lr){q.lr(1);sfx('move');save();show()}}
   else if(k==='Escape'&&MN.back){sfx('move');MN.back()}}
 const cyc=(o,k,n)=>d=>{o[k]=(o[k]+d+n)%n};
+let gateMsg='';const M_gate=()=>({logo:1,gate:1,free:1,noBar:1,items:()=>[{t:'로그인',go:()=>openAcct('in')},{t:'회원가입',go:()=>openAcct('up')}],foot:()=>gateMsg||'로그인해야 달릴 수 있습니다. 골드와 차, 기록은 계정에 저장됩니다.<br>미리내 레이드, 미리내 2, SKYBASE 아이디로도 됩니다.'});
 const M_title=()=>({logo:1,items:()=>[{t:'단판 레이스',go:()=>open(M_track('race'),SV.track)},{t:'그랑프리',go:()=>open(M_gp())},{t:'타임 어택',go:()=>open(M_track('time'),SV.track)},{t:'연습장',go:()=>open(M_prac())},{t:'친구와 달리기',go:()=>open(M_friend())},{t:'차고',go:()=>open(M_garage())},{t:'설정',go:()=>open(M_set(()=>open(M_title(),6)))},{t:'조작법',go:()=>open(M_help(()=>open(M_title(),7)))},{t:window.PV?.user?'내 계정':'로그인',v:window.PV?.user?.id,go:openAcct}],foot:()=>['트랙 하나를 골라 7대와 겨룹니다.','세 가지 컵에서 네 트랙씩 이어 달려 점수로 우승을 가립니다.','혼자 달리며 내 최고 기록의 유령차와 겨룹니다.','직선과 코너를 따로 연습하거나, 끝없는 길을 혼자 편하게 달립니다.','한 화면을 나눠 둘이 달리거나, 방 번호로 온라인에서 만납니다.','차 열 대를 모으고, 강화하고, 특수 부품을 답니다.','모바일 모드, 그래픽, 소리, 자동 가속','키보드 사용법','PLAYVERSE 아이디로 기록을 저장합니다. 다른 기기에서도 이어집니다.'][sel]});
 const locked=i=>lvOf().l<TRACKS[i].lv;
 const M_track=mode=>({title:mode==='time'?'타임 어택':'단판 레이스',back:()=>open(M_title(),mode==='time'?2:0),two:1,onSel:i=>{SV.track=i},items:()=>TRACKS.map((t,i)=>({t:t.name,v:locked(i)?`레벨 ${t.lv}에 열림`:'★'.repeat(t.diff),dim:locked(i),go:()=>{if(locked(i)){sfx('no');return}SV.track=i;save();startRace({mode,track:i})}})),lr:mode==='race'?cyc(SV,'diff',3):null,
@@ -1040,7 +1044,7 @@ function netTick(dt){if(!NET||!R||R.mode!=='net'||NET.lost)return;NET.tx+=dt;if(
 // ---- 08c_account.js
 // PLAYVERSE 통합 계정: 골드, 차, 기록을 계정에 저장한다. 창과 로그인 상태는 포털의 account.js 가 맡는다
 const PV_SRC=(/^(jaycestart\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)?'':'https://jaycestart.github.io')+'/playverse/account.js?v=1';
-const reTitle=()=>{if(mode==='menu'&&MN?.logo)show()};let pvP=null;
+const reTitle=()=>{if(mode!=='menu')return;if(MN?.gate?signed():!signed()&&!MN?.free)open(M_title());else if(MN?.logo)show()};let pvP=null;
 const pvLoad=()=>pvP||(pvP=new Promise((ok,no)=>{const s=document.createElement('script');s.src=PV_SRC;s.onload=ok;s.onerror=()=>{pvP=null;s.remove();no()};document.head.append(s)}).then(()=>{
   const put=d=>{const q=Object.assign(JSON.parse(JSON.stringify(DEF)),d);for(const k in SV)delete SV[k];Object.assign(SV,q);save();if(mode==='menu'){setShow(SV.car);reTitle()}};
   // 연습장 유령차 기록은 크기만 크니 이 기기에만 둔다
@@ -1048,7 +1052,7 @@ const pvLoad=()=>pvP||(pvP=new Promise((ok,no)=>{const s=document.createElement(
   // 화질과 소리는 기기마다 다르니 계정에 올리지 않고 그대로 둔다
   const own=()=>({gq:SV.gq,mus:SV.mus,sfx:SV.sfx,touch:SV.touch});
   const S=PV.sync('noeul',{name:'노을 질주',get:()=>{const{gq,mus,sfx,touch,...o}=SV;return{...o,ghost:gh(SV.ghost,0)}},set:d=>quiet(()=>put({...d,...own(),ghost:{...gh(SV.ghost,1),...d.ghost}})),played:d=>d.xp>0||d.gold>0||(d.own||[]).length>1,sum:d=>`골드 ${(d.gold||0).toLocaleString()}, 차 ${(d.own||[]).length}대, 경험치 ${d.xp||0}`,reset:()=>quiet(()=>put({...own(),seen:SV.seen}))});
-  const quiet=f=>{acct=null;try{f()}finally{acct=S}};acct=S;PV.on(()=>{if(PV.user&&!SV.name){SV.name=PV.user.id.slice(0,8);save()}reTitle();if(PV.user?.id==='nam')gift(PV.user.uid)})}));
+  const quiet=f=>{acct=null;try{f()}finally{acct=S}};acct=S;PV.on((u,w)=>{if(!u&&w!=='boot'){setTimeout(()=>location.reload(),400);return}if(PV.user&&!SV.name){SV.name=PV.user.id.slice(0,8);save()}reTitle();if(PV.user?.id==='nam')gift(PV.user.uid)})}));
 // 주인 계정 선물: 딱 한 번만 준다(g1). 계정 기록과 이 기기 기록이 같아진 것을 확인한 뒤에 넣어야 덮어써지거나 충돌하지 않는다
 // 서버가 늦거나 저장이 안 되면 20초쯤 뒤에 이 기기에 먼저 넣는다(기록을 고르는 창이 떠 있으면 기다린다)
 let gifting=0;async function gift(uid){if(gifting)return;gifting=1;const me=()=>PV.user?.uid===uid&&!SV.g1;
@@ -1056,7 +1060,7 @@ let gifting=0;async function gift(uid){if(gifting)return;gifting=1;const me=()=>
     if(!ok)try{const q=(await PV.db()).ref('users/'+uid+'/noeul/ts').once('value'),ts=(await Promise.race([q,new Promise((_,no)=>setTimeout(no,4000))])).val(),m=JSON.parse(localStorage.getItem('pv-sync:noeul')||'{}');ok=m.uid===uid&&ts&&ts===m.syn}catch(e){}
     if(ok&&mode==='menu'&&me()){SV.gold+=200000;SV.g1=1;save();show();sfx('buy');say('골드 200,000을 받았습니다','',5000);break}
     await new Promise(r=>setTimeout(r,i<4?1200:2500))}gifting=0}
-function openAcct(){pvLoad().then(()=>PV.open()).then(reTitle).catch(()=>{})}
+function openAcct(tab){gateMsg='';pvLoad().then(()=>PV.open(tab)).then(reTitle).catch(()=>{gateMsg='계정 서버에 연결하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요.';if(MN?.gate)show()})}
 pvLoad().catch(()=>{});
 
 // ---- 08d_touch.js
@@ -1065,7 +1069,7 @@ const TI={s:0,d:0,n:0,b:0},NOTI={s:0,d:0,n:0,b:0};let askT=0;
 function setTouch(on){SV.touch=on?1:0;if(on&&!SV.tq){SV.tq=1;SV.gq=0;qs=1}save();document.body.classList.toggle('touch',!!on);setSize();if(on)goFull()}
 // 전체 화면과 가로 고정은 되는 기기에서만
 function goFull(){try{const p=document.fullscreenElement?null:document.documentElement.requestFullscreen?.({navigationUI:'hide'});Promise.resolve(p).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch(e){}}
-const M_mode=()=>({title:'어떻게 달릴까요?',noBar:1,items:()=>[{t:'화면 버튼으로 (모바일 모드)',go:()=>{setTouch(1);open(M_title())}},{t:'키보드로',go:()=>{setTouch(0);open(M_title())}}],foot:()=>'설정에서 언제든 바꿀 수 있습니다.'});
+const M_mode=()=>({title:'어떻게 달릴까요?',noBar:1,free:1,items:()=>[{t:'화면 버튼으로 (모바일 모드)',go:()=>{setTouch(1);open(M_title())}},{t:'키보드로',go:()=>{setTouch(0);open(M_title())}}],foot:()=>'설정에서 언제든 바꿀 수 있습니다.'});
 {const z=$('#ts'),kn=z.querySelector('i');let id=null;const mv=e=>{const q=z.getBoundingClientRect(),w=q.width*.34,x=clamp((e.clientX-q.left-q.width/2)/w,-1,1);TI.s=Math.abs(x)<.12?0:Math.sign(x)*Math.min(1,(Math.abs(x)-.12)/.6);kn.style.transform=`translateX(${x*w}px)`},up=e=>{if(e.pointerId!==id)return;id=null;TI.s=0;kn.style.transform=''};
  z.addEventListener('pointerdown',e=>{e.preventDefault();auInit();id=e.pointerId;try{z.setPointerCapture(id)}catch(_){}mv(e)});z.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});for(const k of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(k,up);
  for(const[q,k]of[['#td','d'],['#tn','n'],['#tb','b']]){const b=$(q),off=()=>{TI[k]=0;b.classList.remove('dn')};b.addEventListener('pointerdown',e=>{e.preventDefault();auInit();TI[k]=1;b.classList.add('dn');try{b.setPointerCapture(e.pointerId)}catch(_){}});for(const v of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(v,off)}
