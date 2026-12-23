@@ -14,14 +14,14 @@
 | 니트로 | Shift 또는 X | 왼쪽 Shift 또는 F | 오른쪽 Shift 또는 / |
 | 길로 돌아오기 | R | R | , |
 
-C 시점, Esc 멈춤, G 코너 안내선, T 자동 운전(드라이브). 모바일 모드는 설정에서 켠다.
+C 시점, Esc 멈춤, G 코너 안내선, Backspace 연습 맵 처음부터, T 자동 운전(드라이브). 모바일 모드는 설정에서 켠다.
 
 ## 만들기
 
 `src/*.js` 를 고친 뒤 `node build.mjs` 로 `index.html` 한 파일을 만든다. `index.html` 은 직접 고치지 않는다.
 
 - `node tools/sim.mjs` 화면 없이 물리·AI 시험
-- `node tools/sim_prac.mjs` 연습 맵 주파, `node tools/sim_key.mjs` 사람처럼 키로 모는 봇(물리를 고치면 꼭)
+- `node tools/sim_prac.mjs` 연습 맵 주파, `node tools/sim_touch.mjs` 운전 도우미(모바일), `node tools/sim_key.mjs` 사람처럼 키로 모는 봇(물리를 고치면 꼭)
 - `node tools/shot.mjs 장면.mjs shots 1500 1000` 화면 시험 (`HEAD=1` 이면 실제 창)
 - `node tools/net.mjs tools/s_net.mjs shots 2` 온라인 두 사람 시험
 

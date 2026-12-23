@@ -86,6 +86,15 @@ function think(T,c,cars,P,dt){
   if(c.drift){const q=Math.asin(clamp(rq*c.drift/1.62,0,.99))/1.75;I.steer=clamp((q-c.sa)*7,-1,1)*c.drift}else I.steer=clamp(rq*1.15,-1,1);
   I.brk=c.v>lim+1.5?1:0;I.thr=I.brk?0:1;I.nitro=!I.brk&&mk<.006&&(c.nitro?c.gauge>2:c.gauge>55&&c.rnd()<P.nit*dt*1.5)?1:0;
   if(c.v<3)c.stuck+=dt;else c.stuck=0;if(c.stuck>2.5)respawn(T,c)}
+// 운전 도우미(모바일 기본): u(-1~1) 는 '길을 기준으로' 옆으로 가라는 뜻이다. 가만히 두면 길을 따라가고, 급한 코너 앞에서는 저절로 줄인다
+function assist(T,c,I,u){
+  if(c.v<7||Math.cos(wrapA(c.d-T.th[(c.s|0)%T.N]))<.35){I.steer=u;return}
+  const N=T.N,g=c.stat.grip*gripOf(T,c),L=9+c.v*.42,m=T.hw-2,p=at(T,c.s+L/STEP,clamp(u?c.lat+u*(5+c.v*.06):c.lat*.9,-m,m)),dx=p.x-c.x,dz=p.z-c.z,e=wrapA(c.d-Math.atan2(dx,dz)),rq=2*c.v*Math.sin(clamp(e,-1.4,1.4))/Math.max(6,Math.hypot(dx,dz))/rateOf(c.v,g);
+  let lim=1e9,k0=0;for(let k=0;k<40;k++){const kk=T.K[((c.s|0)+k)%N];if(k<9&&Math.abs(kk)>Math.abs(k0))k0=kk;const vc=cornerV(kk,g*(I.drift?1.25:1.06));lim=Math.min(lim,Math.sqrt(vc*vc+2*24*Math.max(0,k*STEP-6)))}
+  // 드리프트는 방향을 안 눌러도 코너 쪽으로 걸린다
+  if(I.drift&&!c.drift){const q=u||(Math.abs(k0)>.005?Math.sign(k0):0);if(q){I.steer=q;return}I.drift=0}
+  if(c.drift){const q=Math.asin(clamp(rq*c.drift/1.62,I.drift?.3:0,.99))/1.75;I.steer=clamp((q-c.sa)*7,-1,1)*c.drift}else I.steer=clamp(rq*1.15,-1,1);
+  if(c.v>lim+3&&!I.brk){I.brk=1;I.thr=0;I.nitro=0}}
 function respawn(T,c){const p=at(T,c.s,0);c.x=p.x;c.z=p.z;c.y=p.y;c.d=c.h=p.th;c.v=12;c.vy=0;c.drift=0;c.slip=0;c.sa=0;c.stuck=0;c.lat=0;c.gy=p.y}
 function collide(cars){for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const a=cars[i],b=cars[j],dx=b.x-a.x,dz=b.z-a.z;if(dx*dx+dz*dz>25||Math.abs(a.y-b.y)>1.6)continue;
   const h=a.d,fx=Math.sin(h),fz=Math.cos(h),f=dx*fx+dz*fz,l=-dx*fz+dz*fx,pf=4.3-Math.abs(f),pl=1.98-Math.abs(l);if(pf<=0||pl<=0)continue;
@@ -117,7 +126,7 @@ function stepRace(R,dt,auto){const T=R.T;
     c.draft=0;for(const o of R.cars)if(o!==c){const f=(o.x-c.x)*Math.sin(c.d)+(o.z-c.z)*Math.cos(c.d),l=Math.abs(-(o.x-c.x)*Math.cos(c.d)+(o.z-c.z)*Math.sin(c.d));if(f>4&&f<24&&l<2.2&&c.v>30)c.draft=1}
     if(c.draft)c.gauge=Math.min(100,c.gauge+dt*6);
     const l0=c.lap;stepCar(T,c,dt);if(!c.fin)c.lapT+=dt;
-    if(T.fin){if(!c.fin&&prog(T,c)>=T.fin){c.laps.push(c.lapT);c.fin=R.t;c.ev.push('finish')}}else if(R.drive);else if(c.lap>l0&&c.lap>(c.best??0)){c.best=c.lap;c.laps.push(c.lapT);c.lapT=0;c.ev.push('lap');if(c.lap>=R.laps&&!c.fin){c.fin=R.t;c.ev.push('finish')}}}
+    if(R.free){if(c.lap>l0&&c.lap>(c.best??0)){c.best=c.lap;c.lapT=0}if(c.lap>(c.done??-1)&&c.s>=T.fin&&c.s<T.fin+30){c.done=c.lap;c.laps.push(c.lapT);c.ev.push('sec')}}else if(T.fin){if(!c.fin&&prog(T,c)>=T.fin){c.laps.push(c.lapT);c.fin=R.t;c.ev.push('finish')}}else if(R.drive);else if(c.lap>l0&&c.lap>(c.best??0)){c.best=c.lap;c.laps.push(c.lapT);c.lapT=0;c.ev.push('lap');if(c.lap>=R.laps&&!c.fin){c.fin=R.t;c.ev.push('finish')}}}
   collide(R.cars);
   R.order=[...R.cars].sort((a,b)=>a.fin&&b.fin?a.fin-b.fin:a.fin?-1:b.fin?1:prog(T,b)-prog(T,a));R.order.forEach((c,i)=>{if(!c.fin||!c.pos)c.pos=i+1;if(c.fin)c.pos=i+1})}
 // 친구 화면에서 움직이는 차: 받은 위치를 이어 달리게 하고 부드럽게 맞춘다
