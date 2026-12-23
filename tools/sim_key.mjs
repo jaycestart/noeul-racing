@@ -1,0 +1,8 @@
+// 사람처럼 0.15초 늦게, 켜고 끄는 키로만 모는 봇. 물리를 바꾼 뒤 손으로 몰기 쉬운지 본다. SRC=소스폴더 CAR=차 node tools/sim_key.mjs
+import fs from 'fs';const D=process.env.SRC||'src',src=fs.readFileSync(D+'/01_track.js','utf8')+fs.readFileSync(D+'/02_sim.js','utf8').replace(/$/,process.env.X||'');
+const M=new Function(src+';return{TRACKS,buildTrack,newRace,stepRace,CARS,statOf}')(),wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),ci=+(process.env.CAR||0),tot=[0,0,0];
+M.TRACKS.forEach((d,k0)=>{if(process.env.T&&!process.env.T.split(',').includes(''+k0))return;const T=M.buildTrack(d);let r='';['드리프트 안 함','속도 방향만 봄','차 앞머리도 봄'].forEach((nm,bot)=>{const R=M.newRace(T,{mode:'time',diff:1,pstat:M.statOf(M.CARS[ci],{eng:0,tur:0,tir:0,nit:0}),pcar:ci,seed:5}),c=R.me,q=[];let n=0,dr=0,pc=0,off=0,hit=0;
+ while(n<60*330&&!c.fin){n++;const L=14+c.v*.5,i=Math.round(c.s+L/4)%T.N,tx=T.X[i]-Math.cos(T.th[i])*T.line[i]*.6,tz=T.Z[i]+Math.sin(T.th[i])*T.line[i]*.6,e=wr(c.d-(bot===2?c.slip*.5:0)-Math.atan2(tx-c.x,tz-c.z));let mk=0;for(let k=4;k<24;k++)mk=Math.max(mk,Math.abs(T.K[(i-8+k+T.N)%T.N]));q.push([e,mk,c.v]);
+  if(q.length>8){const[a,k,v]=q.shift(),I=c.in;I.steer=a>.05?1:a<-.05?-1:0;I.drift=bot&&(c.drift?Math.abs(a)>.1:Math.abs(a)>.3&&v>30)?1:0;I.brk=v>20*(-1+Math.sqrt(1+.135*1.25/Math.max(k,1e-4)))+6?1:0;I.thr=I.brk?0:1;I.nitro=c.gauge>50||c.nitro&&c.gauge>5&&Math.abs(a)<.15?1:0}
+  if(c.drift&&!pc)dr++;pc=c.drift;if(c.off)off++;M.stepRace(R,1/60);for(const e of c.ev)if(e==='crash'||e==='scrape')hit++;c.ev.length=0}
+ tot[bot]+=c.fin||330;r+=` | ${(c.fin||0).toFixed(0)}초 드${dr} 밖${(off/60).toFixed(0)} 벽${hit}`});console.log(d.name.padEnd(8),r)});console.log('합계',tot.map(x=>x|0).join(' / '),'(안 함 / 방향만 / 앞머리도)')

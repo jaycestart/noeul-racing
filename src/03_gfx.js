@@ -8,7 +8,14 @@ const THEMES={
  isle:{sky:['#1e3a78','#e07a5a','#ffc27a'],sun:[-.55,.13,-.82],sc:'#ffb070',si:3.4,hemi:['#b4bdf0','#a07c68',2.1],fog:'#eda274',fd:.00085,grass:['#6f8f3e','#8ca548'],dirt:'#d9b98a',rock:'#8d6f60',cloud:.55,night:0},
  maple:{sky:['#2f74c8','#8fc4ea','#e6f0ee'],sun:[.5,.55,.35],sc:'#fff0d0',si:3.3,hemi:['#bcd8f4','#7d6a44',1.25],fog:'#c3dbe6',fd:.0010,grass:['#8a9440','#b08a3a'],dirt:'#9a7a4c',rock:'#857a70',cloud:.6,night:0},
  snow:{sky:['#4c8ad0','#a9cfee','#f4f8ff'],sun:[-.6,.42,.3],sc:'#fff4e0',si:3.0,hemi:['#c8dcff','#a8b6cc',1.35],fog:'#d4e4f4',fd:.0013,grass:['#eef4fc','#dfeaf8'],dirt:'#d8e2f0',rock:'#6f7c92',cloud:.5,night:0},
- city:{sky:['#070a22','#241a4c','#5c2c6c'],sun:[.4,.6,-.5],sc:'#8fa4ff',si:1.5,hemi:['#8a90e8','#54407a',2.6],fog:'#2a1c4a',fd:.0013,grass:['#23263a','#2b2e46'],dirt:'#2a2c40',rock:'#33364e',cloud:.25,night:1}};
+ city:{sky:['#070a22','#241a4c','#5c2c6c'],sun:[.4,.6,-.5],sc:'#8fa4ff',si:1.5,hemi:['#8a90e8','#54407a',2.6],fog:'#2a1c4a',fd:.0013,grass:['#23263a','#2b2e46'],dirt:'#2a2c40',rock:'#33364e',cloud:.25,night:1},
+ meadow:{sky:['#2a78d0','#86c4f0','#eef6ea'],sun:[-.45,.62,.4],sc:'#fff4d8',si:3.4,hemi:['#bfdcff','#7f9a50',1.3],fog:'#cfe4ea',fd:.0009,grass:['#6fae3c','#93c650'],dirt:'#a88a58',rock:'#8a8a80',cloud:.62,night:0},
+ cherry:{sky:['#5a8fd8','#bcd4f4','#ffe6ee'],sun:[.6,.40,.45],sc:'#fff0e4',si:3.1,hemi:['#d8e0ff','#a08a80',1.45],fog:'#ecdde8',fd:.0010,grass:['#86ac54','#a4be68'],dirt:'#c0a888',rock:'#8c8488',cloud:.55,night:0},
+ desert:{sky:['#2a6ab8','#8cc0e4','#ffe2bc'],sun:[.55,.45,-.5],sc:'#ffe6b8',si:3.7,hemi:['#c8d8f0','#c08858',1.35],fog:'#ecc8a4',fd:.0008,grass:['#cf9a5e','#dcae72'],dirt:'#c88850',rock:'#b0583a',cloud:.28,night:0},
+ volcano:{sky:['#3a2a48','#a0505a','#ffa060'],sun:[-.5,.22,.6],sc:'#ffb080',si:3.4,hemi:['#e0c0d0','#c86a48',3.0],fog:'#b06a5c',fd:.0010,grass:['#5c5052','#6c5e60'],dirt:'#5a3a34',rock:'#2c282c',cloud:.72,night:0}};
+// 풍경마다 다른 것: 갓길, 도로, 난간 줄, 풀, 꽃, 나무 수, 풀 수
+const BIO={isle:{sh:'#b99a68',rl:'#ff8a3c',bl:['#7fa344','#94b552','#6c8f3a'],fl:4,tn:800,gn:7000},maple:{sh:'#8f8a48',rl:'#f0f0e8',bl:['#a8a046','#c0a040','#8c9640'],fl:4,tn:1700,gn:7000},snow:{sh:'#e9f1fb',rl:'#e0483c',rd:'#5c6470',bl:['#dfe9f4','#c4d2e2','#a9b8a8'],fl:0,tn:1700,gn:7000},city:{sh:'#3a3d52',rd:'#4a4d62',tn:0,gn:0},
+ meadow:{sh:'#86a84c',rl:'#ffffff',bl:['#6fb040','#8cc850','#5c9a38'],fl:4,tn:900,gn:9000},cherry:{sh:'#a0a868',rl:'#ff8fb8',bl:['#86b050','#a0c264','#74a044'],fl:4,tn:1500,gn:7000},desert:{sh:'#c89458',rl:'#ffd070',rd:'#5a504c',bl:['#b89850','#a88844','#c8a860'],fl:0,tn:520,gn:1800},volcano:{sh:'#5a4a46',rl:'#ff6a2c',rd:'#4a4548',bl:['#5a4a40','#4a3c38','#6a5444'],fl:0,tn:420,gn:900}};
 // ---- 후처리: 빛 번짐 + 색 보정 + 가속 흐림
 const HF=THREE.HalfFloatType,rt=(w,h,o)=>new THREE.WebGLRenderTarget(w,h,Object.assign({type:HF,depthBuffer:false},o));
 const RT={m:rt(4,4,{samples:4,depthBuffer:true}),a:rt(2,2),b:rt(2,2),c:rt(2,2),d:rt(2,2)};

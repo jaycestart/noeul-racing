@@ -1,11 +1,16 @@
 // 자동차 모형: 단면을 이어 매끈한 몸체를 만든다
-const PAINT=['#ff4a2e','#1f8bff','#ffc21a','#17b978','#8a4dff','#f4f6fa','#20242e','#ff5fa8'];
+const PAINT=['#ff4a2e','#1f8bff','#ffc21a','#17b978','#8a4dff','#f4f6fa','#20242e','#ff5fa8','#c8ff2e','#8fdcff','#7a1030','#d8a848'];
 const SHAPES=[// L 반길이, w 반폭, h 몸 높이, roof 지붕, cab [뒤,앞] 유리 덮개 자리, wing 날개, li 등 모양
  {L:2.12,w:.95,h:1.02,roof:1.22,cab:[-.74,.40],wing:0,li:0,stripe:1},
  {L:2.16,w:.965,h:.98,roof:1.17,cab:[-.72,.42],wing:1,li:1},
  {L:2.32,w:.985,h:.97,roof:1.16,cab:[-.86,.22],wing:0,li:2,gt:1},
  {L:2.28,w:1.0,h:.93,roof:1.10,cab:[-.66,.50],wing:2,li:3},
- {L:2.38,w:1.02,h:.91,roof:1.06,cab:[-.70,.54],wing:3,li:4,fin:1}];
+ {L:2.38,w:1.02,h:.91,roof:1.06,cab:[-.70,.54],wing:3,li:4,fin:1},
+ {L:2.20,w:1.0,h:.96,roof:1.13,cab:[-.70,.44],wing:2,li:5,scoop:1,can:1,fr:1.04,rr:1.05},
+ {L:2.56,w:1.04,h:.88,roof:1.05,cab:[-.52,.46],wing:3,li:6,fin:1,fr:1.10,rr:1.02,can:1},
+ {L:2.34,w:1.03,h:.86,roof:1.00,cab:[-.66,.62],wing:1,li:7,tw:1,fr:.97,rr:1.10},
+ {L:2.30,w:1.01,h:.92,roof:1.08,cab:[-.82,.60],wing:0,li:8,ev:1,bar:1,fr:1.02},
+ {L:2.48,w:1.06,h:.87,roof:1.01,cab:[-.62,.56],wing:3,li:9,tw:1,scoop:1,can:1,bar:1,fr:1.06,rr:1.08,gold:1}];
 function loft(st,seg=28,e=.55,taper=.16){const cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t),R=[];for(let i=0;i<st.length-1;i++)for(let k=0;k<6;k++){const g=j=>st[clamp(j,0,st.length-1)],t=k/6;R.push([0,1,2,3].map(q=>q?cr(g(i-1)[q],g(i)[q],g(i+1)[q],g(i+2)[q],t):lerp(g(i)[0],g(i+1)[0],t)))}R.push(st[st.length-1]);
   const P=[],I=[],U=[];R.forEach(([z,w,a,b],i)=>{const m=(a+b)/2,h=(b-a)/2;for(let k=0;k<=seg;k++){const t=k/seg*TAU,c=Math.cos(t),s=Math.sin(t),y=Math.sign(s)*Math.abs(s)**e;P.push(Math.sign(c)*Math.abs(c)**e*w*(1-taper*Math.max(0,y)-.06*Math.max(0,-y)),m+h*y,z);U.push(k/seg,i/R.length);if(i<R.length-1&&k<seg){const q=i*(seg+1)+k;I.push(q,q+1,q+seg+1,q+1,q+seg+2,q+seg+1)}}});
   for(const[i,f]of[[0,1],[R.length-1,0]]){const o=P.length/3,b=i*(seg+1);P.push(0,(R[i][2]+R[i][3])/2,R[i][0]);U.push(0,0);for(let k=0;k<seg;k++)f?I.push(o,b+k+1,b+k):I.push(o,b+k,b+k+1)}
@@ -22,7 +27,7 @@ function carGeo(k){if(GEO[k])return GEO[k];const S=SHAPES[k],L=S.L,w=S.w,H=S.h,b
   const cu=(o,m=1)=>curve(o.map(([a,b])=>[a,b*m])),low=S.gt?.03:0;
   const B={rx:cu([[-1,.80],[-.85,.92],[-.6,.94],[-.25,.87],[.2,.87],[.63,.93],[.86,.92],[.96,.78],[1,.55]],w),ry:cu([[-1,.30],[-.86,.21],[-.6,.18],[.6,.17],[1,.17]]),
    mx:cu([[-1,.90],[-.85,.975],[-.6,1],[-.22,.90],[.15,.90],[.63,.985],[.86,.95],[.96,.82],[1,.58]],w),my:cu([[-1,.56],[-.6,.52],[0,.47],[.63,.45],[.9,.36],[1,.29]]),
-   sx:cu([[-1,.80],[-.6,.87],[-.22,.80],[.15,.79],[.63,.80],[.86,.76],[.96,.64],[1,.46]],w),sy:cu([[-1,.83],[-.8,.885],[-.58,.905],[-.22,.80],[.15,.755],[.60,.90],[.80,.745],[.94,.49],[1,.36]],H),
+   sx:cu([[-1,.80],[-.6,.87],[-.22,.80],[.15,.79],[.63,.80],[.86,.76],[.96,.64],[1,.46]],w),sy:cu([[-1,.83],[-.8,.885*(S.rr||1)],[-.58,.905*(S.rr||1)],[-.22,.80],[.15,.755],[.60,.90*(S.fr||1)],[.80,.745],[.94,.49],[1,.36]],H),
    hx:cu([[-1,.46],[-.6,.50],[0,.48],[.63,.50],[.86,.46],[1,.26]],w),hy:cu([[-1,.83],[-.6,.85+low],[-.2,.80+low],[.2,.75+low],[.6,.675+low],[.85,.55],[.95,.45],[1,.365]],H),cy:cu([[-1,.835],[-.6,.86+low],[-.2,.82+low],[.2,.78+low],[.6,.70+low],[.85,.57],[.95,.46],[1,.37]],H)};
   const BS=(z,u)=>{const n=z/L,f=B._k===n?B._s:(B._k=n,B._s=section([[B.rx(n),B.ry(n)],[B.mx(n),B.my(n)],[B.sx(n),B.sy(n)],[B.hx(n),B.hy(n)],[0,B.cy(n)]])),p=f(u);return[p[0],p[1],z]};
   const [ca,cb]=S.cab,za=ca*L,zb=cb*L,R=S.roof,yA=B.cy(ca)-.03,yB=B.cy(cb)-.035,G={cy:curve([[0,yA],[.12,lerp(yA,R,.22)],[.34,lerp(yA,R,.74)],[.55,R],[.68,R-.005],[.85,lerp(yB,R,.58)],[1,yB]]),ex:cu([[0,.34],[.3,.50],[.55,.555],[.70,.565],[1,.60]],w),bx:cu([[0,.44],[.3,.70],[.6,.77],[.85,.75],[1,.66]],w)};
@@ -49,7 +54,7 @@ function carGeo(k){if(GEO[k])return GEO[k];const S=SHAPES[k],L=S.L,w=S.w,H=S.h,b
   for(const f of both((a,b)=>[Z(lerp(.885,.988,a)),lerp(.38,1.42-.25*(1-a),b)]))dk.push([patch(BS,f,.006,8,6),D]);for(const f of both((a,b)=>[Z(lerp(.895,.985,a)),lerp(.84,.90,b)]))dk.push([patch(BS,f,.012,8,1),'#3a3e48']);
   dk.push([loft([[L*.9,w*.34,.19,.30],[L*.985,w*.34,.19,.30],[L+.012,w*.30,.20,.285]],20,.4,0),D],[loft([[L*.74,w*.95,.115,.155],[L*.9,w*.96,.115,.15],[L+.05,w*.62,.12,.145],[L+.09,w*.3,.125,.14]],24,.35,0),D2]);
   // 앞등: 날카로운 눈매
-  const li=[[.74,.90,2.05,2.62,.05],[.70,.90,1.98,2.55,.10],[.72,.91,2.0,2.7,.12],[.66,.92,1.95,2.5,.16],[.64,.93,1.9,2.45,.2]][S.li];
+  const li=[[.74,.90,2.05,2.62,.05],[.70,.90,1.98,2.55,.10],[.72,.91,2.0,2.7,.12],[.66,.92,1.95,2.5,.16],[.64,.93,1.9,2.45,.2],[.73,.91,1.9,2.4,.14],[.68,.90,2.1,2.75,.06],[.62,.92,2.0,2.35,.22],[.78,.90,1.9,2.6,0],[.66,.93,1.85,2.5,.18]][S.li];
   for(const f of both((a,b)=>[Z(lerp(li[0]+li[4]*b*.4,li[1],a)),lerp(li[2],lerp(li[2]+.18,li[3],a),b)]))dk.push([patch(BS,f,.006,10,4),'#0a0b10']);
   for(const f of both((a,b)=>[Z(lerp(li[0]+.03,li[1]-.012,a)),lerp(li[2]+.05,lerp(li[2]+.10,li[2]+.24,a),b)]))hl.push([patch(BS,f,.014,8,2)]);
   // 보닛 배출구, 옆구리 흡기구, 문 선
@@ -66,23 +71,32 @@ function carGeo(k){if(GEO[k])return GEO[k];const S=SHAPES[k],L=S.L,w=S.w,H=S.h,b
   // 뒤: 검은 판, 한 줄 등, 디퓨저, 배기구
   const by=B.cy(-1);dk.push([loft([[-L-.014,w*.74,.50,by-.075],[-L+.08,w*.76,.49,by-.07]],28,.3,0),D],[loft([[-L-.05,w*.70,.19,.42],[-L+.15,w*.76,.14,.44],[-L+.45,w*.72,.12,.3]],24,.35,0),D2]);
   for(let i=-3;i<=3;i++)dk.push([bx(.018,.10,.30),'#23262e',M4(i*w*.17,.235,-L+.05,.2)]);
-  const ty=by-.135;tl.push([bx(w*1.36,.022,.03),0,M4(0,ty,-L-.02)]);for(const s of[1,-1]){if(S.li%2)for(const q of[0,1])tl.push([bx(w*.34,.02,.03),0,M4(s*w*.52,ty-.05-q*.045,-L-.018,0,0,s*.0)]);else tl.push([new THREE.TorusGeometry(.055,.013,8,24),0,M4(s*w*.58,ty-.085,-L-.02)],[new THREE.TorusGeometry(.055,.013,8,24),0,M4(s*w*.40,ty-.085,-L-.02)])}
-  const ex=S.li>=3?[.07,.2]:[.42,.56];for(const s of[1,-1])for(const q of ex)dk.push([new THREE.CylinderGeometry(.052,.058,.16,18,1,true).rotateX(Math.PI/2),'#c2c8d2',M4(s*w*q,S.li>=3?.46:.35,-L-.05)],[new THREE.CircleGeometry(.052,18).rotateY(Math.PI),'#020203',M4(s*w*q,S.li>=3?.46:.35,-L-.06)]);
+  const ty=by-.135;tl.push([bx(w*1.36,.022,.03),0,M4(0,ty,-L-.02)]);if(!S.ev)for(const s of[1,-1]){if(S.li%2)for(const q of[0,1])tl.push([bx(w*.34,.02,.03),0,M4(s*w*.52,ty-.05-q*.045,-L-.018,0,0,s*.0)]);else tl.push([new THREE.TorusGeometry(.055,.013,8,24),0,M4(s*w*.58,ty-.085,-L-.02)],[new THREE.TorusGeometry(.055,.013,8,24),0,M4(s*w*.40,ty-.085,-L-.02)])}
+  const ex=S.li>=3?[.07,.2]:[.42,.56];if(!S.ev)for(const s of[1,-1])for(const q of ex)dk.push([new THREE.CylinderGeometry(.052,.058,.16,18,1,true).rotateX(Math.PI/2),'#c2c8d2',M4(s*w*q,S.li>=3?.46:.35,-L-.05)],[new THREE.CircleGeometry(.052,18).rotateY(Math.PI),'#020203',M4(s*w*q,S.li>=3?.46:.35,-L-.06)]);
+  // 상위 차만 다는 것: 지붕 흡기구, 앞 날개, 앞 등줄, 뒤 세로 날개 한 쌍
+  const AC=S.gold?'#d8a848':D2;
+  if(S.scoop){const c0=cz(.42),c1=cz(.70),t0=G.cy(.42),t1=G.cy(.70);paint.push([loft([[c0,.10,t0-.05,t0+.03],[lerp(c0,c1,.6),.15,t0-.05,t1+.09],[c1,.15,t1-.03,t1+.09]],16,.5,.1)]);dk.push([bx(.24,.07,.02),D,M4(0,t1+.035,c1+.004)])}
+  if(S.can)for(const s of[1,-1])for(const q of[0,1])dk.push([bx(.17,.014,.20),AC,M4(s*(w*.93-q*.03),.30+q*.115,L*(.865-q*.015),-.22,s*.3,s*.12)]);
+  if(S.bar)hl.push([patch(BS,(a,b)=>[Z(lerp(.946,.956,a)),lerp(2.15,5.85,b)],.010,2,24)]);
+  if(S.tw)for(const s of[1,-1]){const x=s*w*.80,yy=B.sy(-.8);paint.push([loft([[-L-.06,.014,yy-.05,yy+.24],[-L*.80,.016,yy-.05,yy+.17],[-L*.52,.012,yy-.06,yy+.01]],10,.7,0),0,M4(x,0,0)])}
+  if(S.gold)for(const s of[1,-1])dk.push([bx(.016,.03,zf-zr-.9),AC,M4(s*(w*.965),.215,0)]);
   // 뒷날개
   if(S.wing<=1)paint.push([loft([[-L-.07,w*.62,by+.02+S.wing*.035,by+.045+S.wing*.035],[-L+.05,w*.74,by-.02,by+.035+S.wing*.02],[-L+.26,w*.76,by-.03,by+.012]],24,.4,0)]);
   if(S.wing>1){const wy=by+(S.wing>2?.27:.23),W2=w*(S.wing>2?.98:.90);dk.push([loft([[-L-.13,W2,wy+.055,wy+.072],[-L+.0,W2,wy+.01,wy+.045],[-L+.17,W2,wy-.005,wy+.016]],20,.4,0),D2]);for(const s of[1,-1]){paint.push([bx(.022,.15,.36),0,M4(s*W2,wy+.0,-L+.02)]);dk.push([bx(.025,wy-by+.09,.13),D2,M4(s*w*.42,(wy+by)/2-.03,-L+.10,.3)])}}
   if(S.fin)paint.push([loft([[-L+.18,.014,by-.02,by+.13],[cz(.12),.016,G.cy(.12)-.06,G.cy(.12)+.10],[cz(.36),.014,G.cy(.36)-.04,G.cy(.36)+.015]],10,.7,0)]);
   // 바퀴: 얇은 타이어, 두 갈래 살, 디스크와 캘리퍼
-  const T='#121317',rim=S.li%2?'#2a2d35':'#c9ced8',wh=[[new THREE.LatheGeometry([[.27,-.125],[.335,-.13],[.355,-.105],[.36,-.05],[.36,.05],[.355,.105],[.335,.13],[.27,.125]].map(([x,y])=>new THREE.Vector2(x,y)),24).rotateZ(-Math.PI/2),T],[new THREE.LatheGeometry([[.272,.122],[.258,.128],[.25,.11],[.245,.02]].map(([x,y])=>new THREE.Vector2(x,y)),24).rotateZ(-Math.PI/2),rim],[new THREE.CylinderGeometry(.19,.19,.02,28).rotateZ(Math.PI/2),'#80858f',M4(.03,0,0)],[new THREE.CylinderGeometry(.247,.247,.01,28).rotateZ(Math.PI/2),'#08090c',M4(.005,0,0)],[new THREE.CylinderGeometry(.045,.05,.05,16).rotateZ(Math.PI/2),rim,M4(.095,0,0)]];
+  const T='#121317',rim=S.gold?'#d8a848':S.li%2?'#2a2d35':'#c9ced8',wh=[[new THREE.LatheGeometry([[.27,-.125],[.335,-.13],[.355,-.105],[.36,-.05],[.36,.05],[.355,.105],[.335,.13],[.27,.125]].map(([x,y])=>new THREE.Vector2(x,y)),24).rotateZ(-Math.PI/2),T],[new THREE.LatheGeometry([[.272,.122],[.258,.128],[.25,.11],[.245,.02]].map(([x,y])=>new THREE.Vector2(x,y)),24).rotateZ(-Math.PI/2),rim],[new THREE.CylinderGeometry(.19,.19,.02,28).rotateZ(Math.PI/2),'#80858f',M4(.03,0,0)],[new THREE.CylinderGeometry(.247,.247,.01,28).rotateZ(Math.PI/2),'#08090c',M4(.005,0,0)],[new THREE.CylinderGeometry(.045,.05,.05,16).rotateZ(Math.PI/2),rim,M4(.095,0,0)]];
   for(let i=0;i<5;i++)for(const q of[-.16,.16])wh.push([bx(.03,.215,.026),rim,M4(0,0,0,i/5*TAU+q*.8).multiply(M4(.092,.145,0,q*.9,0,.10))]);
-  for(const s of[1,-1])for(const z of[zf,zr])dk.push([bx(.05,.16,.09),['#ffb400','#ff3a2e','#ff3a2e','#ffe100','#ff3a2e'][k],M4(s*(w-.115),WR+.02,z-.14)]);
+  for(const s of[1,-1])for(const z of[zf,zr])dk.push([bx(.05,.16,.09),['#ffb400','#ff3a2e','#ff3a2e','#ffe100','#ff3a2e','#c8ff2e','#3a8aff','#ff3a2e','#30e0ff','#ff3a2e'][k],M4(s*(w-.115),WR+.02,z-.14)]);
   return GEO[k]={S:{w,cab:R},L,zf,zr,x:w-.135,body:merge(paint),glass:merge(gl),dark:merge(dk),head:merge(hl),tail:merge(tl),wheel:merge(wh),ex:[ex,S.li>=3?.46:.35]}}
 const shT=cvTex(64,128,(x,w,h)=>{x.filter='blur(9px)';x.fillStyle='rgba(0,0,0,.9)';x.fillRect(13,16,w-26,h-32)}),shM2=new THREE.MeshBasicMaterial({map:shT,transparent:true,opacity:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),shG=new THREE.PlaneGeometry(2.9,6).rotateX(-Math.PI/2);
-function carMesh(k,col,ghost){const G=carGeo(k),g=new THREE.Group(),b=new THREE.Group();g.add(b);
+// 부품을 달면 바닥이 은은하게 빛난다
+const ugT=cvTex(64,128,(x,w,h)=>{x.filter='blur(10px)';x.fillStyle='#fff';x.fillRect(15,18,w-30,h-36)}),ugG=new THREE.PlaneGeometry(4.2,7.4).rotateX(-Math.PI/2);
+function carMesh(k,col,ghost,glow){const G=carGeo(k),g=new THREE.Group(),b=new THREE.Group();g.add(b);
   const pm2=ghost?new THREE.MeshBasicMaterial({color:'#8fe8ff',transparent:true,opacity:.26,depthWrite:false}):new THREE.MeshPhysicalMaterial({color:col,roughness:.36,metalness:.18,clearcoat:1,clearcoatRoughness:.03,shadowSide:THREE.DoubleSide,envMapIntensity:.8});
   const tm=ghost?pm2:new THREE.MeshBasicMaterial({color:C3('#ff2418')}),add=(q,m,p=b)=>{const x=new THREE.Mesh(q,ghost?pm2:m);x.castShadow=!ghost;p.add(x);return x};add(G.body,pm2);add(G.glass,glassM).castShadow=false;add(G.dark,darkM).castShadow=false;add(G.head,headM).castShadow=false;add(G.tail,tm).castShadow=false;
   const wh=[];for(const[z,f]of[[G.zf,1],[G.zr,0]])for(const s of[1,-1]){const p=new THREE.Group();p.position.set(s*G.x,.36,z);const q=add(G.wheel,darkM,p);q.rotation.y=0;if(s<0)p.scale.x=-1;g.add(p);wh.push({p,q,f,s})}
-  const fl=[];if(!ghost){for(const s of[1,-1]){const f=new THREE.Mesh(new THREE.ConeGeometry(.13,1.5,12,1,true).rotateX(-Math.PI/2).translate(0,0,-.75),flameM);f.position.set(s*G.S.w*(G.ex[0][0]+G.ex[0][1])/2,G.ex[1],-G.L-.1);f.visible=false;b.add(f);fl.push(f)}const s=new THREE.Mesh(shG,shM2);s.position.y=.045;g.add(s)}
+  const fl=[];if(!ghost){for(const s of[1,-1]){const f=new THREE.Mesh(new THREE.ConeGeometry(.13,1.5,12,1,true).rotateX(-Math.PI/2).translate(0,0,-.75),flameM);f.position.set(s*G.S.w*(G.ex[0][0]+G.ex[0][1])/2,G.ex[1],-G.L-.1);f.visible=false;b.add(f);fl.push(f)}const s=new THREE.Mesh(shG,shM2);s.position.y=.045;g.add(s);if(glow){const u=new THREE.Mesh(ugG,new THREE.MeshBasicMaterial({map:ugT,color:C3(glow).multiplyScalar(1.1),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));u.position.y=.055;g.add(u)}}
   return{g,b,wh,fl,tm,paint:pm2,k,roll:0,pit:0,spin:0}}
 function poseCar(m,c,dt,t){m.g.position.set(c.x,c.y,c.z);m.g.rotation.set(0,c.h,0,'YXZ');const cs=Math.cos(c.rel||0),sn=Math.sin(c.rel||0),bk=Math.atan(c.bank||0);// 길 기울기에 맞춘다
   const sl=Math.atan(c.slope||0);m.ps=lerp(m.ps??sl,c.air>.05?clamp(-c.vy*.02,-.1,.25)*-1:sl,Math.min(1,dt*10));m.g.rotation.x=-m.ps;m.g.rotation.z=-bk*cs;

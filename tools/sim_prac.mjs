@@ -1,0 +1,8 @@
+// 트랙 모양 검사: 간격·반경·경사, 연습장 주파 시간. node tools/sim_prac.mjs
+import fs from 'fs';const src=fs.readFileSync('src/01_track.js','utf8')+fs.readFileSync('src/02_sim.js','utf8');
+const M=new Function(src+';return{ALL,TRACKS,buildTrack,newRace,stepRace,CARS,statOf,prog}')();let svg='';
+M.ALL.forEach((d,q)=>{const T=M.buildTrack(d);let sep=1e9,mr=1e9,sl=0;for(let i=0;i<T.N;i++){mr=Math.min(mr,1/Math.abs(T.K[i]));sl=Math.max(sl,Math.abs(T.Y[(i+1)%T.N]-T.Y[i])/4);for(let j=i+22;j<T.N&&j<T.N-22+i;j++)sep=Math.min(sep,Math.hypot(T.X[i]-T.X[j],T.Z[i]-T.Z[j]))}
+ let r='';if(d.g)for(const ci of[0,9]){const st=M.statOf(M.CARS[ci],{eng:0,tur:0,tir:0,nit:0}),R=M.newRace(T,{mode:'time',diff:1,pstat:st,pcar:ci,seed:5});let t=0,hit=0;while(t<200&&!R.me.fin){M.stepRace(R,1/60,true);t+=1/60;for(const e of R.me.ev)if(e==='crash'||e==='scrape')hit++;R.me.ev.length=0}r+=` 차${ci} ${R.me.fin.toFixed(1)}초 충돌${hit}`}
+ console.log((sep<d.hw*2+8?'!! ':'')+d.name,'길이',T.len,'간격',sep|0,'반경',mr|0,'경사',sl.toFixed(2),'발판',T.pads.length,r);
+ let a=1e9,b=-1e9,c=1e9,e=-1e9;for(let i=0;i<T.N;i++){a=Math.min(a,T.X[i]);b=Math.max(b,T.X[i]);c=Math.min(c,T.Z[i]);e=Math.max(e,T.Z[i])}const k=180/Math.max(b-a,e-c);svg+=`<g transform="translate(${(q%7)*200+10},${(q/7|0)*200+10}) scale(${k}) translate(${-a},${-c})"><path fill="none" stroke="#444" stroke-width="${d.hw*2}" d="M${[...T.X].map((x,i)=>x.toFixed(0)+','+T.Z[i].toFixed(0)).join('L')}Z"/><circle r="${8/k}" fill="red"/>${T.fin?`<circle r="${8/k}" fill="blue" cx="${T.X[T.fin]}" cy="${T.Z[T.fin]}"/>`:''}</g>`});
+fs.writeFileSync('shots/map.html',`<body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 800" width="1400">${svg}</svg>`);

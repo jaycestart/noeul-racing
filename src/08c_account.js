@@ -3,9 +3,11 @@ const PV_SRC=(/^(jaycestart\.github\.io|localhost|127\.0\.0\.1)$/.test(location.
 const reTitle=()=>{if(mode==='menu'&&MN?.logo)show()};let pvP=null;
 const pvLoad=()=>pvP||(pvP=new Promise((ok,no)=>{const s=document.createElement('script');s.src=PV_SRC;s.onload=ok;s.onerror=()=>{pvP=null;s.remove();no()};document.head.append(s)}).then(()=>{
   const put=d=>{const q=Object.assign(JSON.parse(JSON.stringify(DEF)),d);for(const k in SV)delete SV[k];Object.assign(SV,q);save();if(mode==='menu'){setShow(SV.car);reTitle()}};
+  // 연습장 유령차 기록은 크기만 크니 이 기기에만 둔다
+  const gh=(g,p)=>Object.fromEntries(Object.entries(g||{}).filter(([k])=>k.startsWith('p_')===!!p));
   // 화질과 소리는 기기마다 다르니 계정에 올리지 않고 그대로 둔다
-  const own=()=>({gq:SV.gq,mus:SV.mus,sfx:SV.sfx});
-  const S=PV.sync('noeul',{name:'노을 질주',get:()=>{const{gq,mus,sfx,...o}=SV;return o},set:d=>quiet(()=>put({...d,...own()})),played:d=>d.xp>0||d.gold>0||(d.own||[]).length>1,sum:d=>`골드 ${(d.gold||0).toLocaleString()}, 차 ${(d.own||[]).length}대, 경험치 ${d.xp||0}`,reset:()=>quiet(()=>put({...own(),seen:SV.seen}))});
+  const own=()=>({gq:SV.gq,mus:SV.mus,sfx:SV.sfx,touch:SV.touch});
+  const S=PV.sync('noeul',{name:'노을 질주',get:()=>{const{gq,mus,sfx,touch,...o}=SV;return{...o,ghost:gh(SV.ghost,0)}},set:d=>quiet(()=>put({...d,...own(),ghost:{...gh(SV.ghost,1),...d.ghost}})),played:d=>d.xp>0||d.gold>0||(d.own||[]).length>1,sum:d=>`골드 ${(d.gold||0).toLocaleString()}, 차 ${(d.own||[]).length}대, 경험치 ${d.xp||0}`,reset:()=>quiet(()=>put({...own(),seen:SV.seen}))});
   const quiet=f=>{acct=null;try{f()}finally{acct=S}};acct=S;PV.on(()=>{if(PV.user&&!SV.name){SV.name=PV.user.id.slice(0,8);save()}reTitle()})}));
 function openAcct(){pvLoad().then(()=>PV.open()).then(reTitle).catch(()=>{})}
 pvLoad().catch(()=>{});

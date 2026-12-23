@@ -15,7 +15,7 @@ function gearOf(c){const v=Math.abs(c.v),gs=[0,13,24,36,48,60,200];let g=c.gear|
 function engine(c,on){if(c&&on)gearOf(c);if(!AU.c)return;const t=AU.c.currentTime,S=(n,v,k=.05)=>n.setTargetAtTime(v,t,k);if(!on||!c){S(AU.eg.gain,0,.1);for(const k of['wind','skid','nit','dirt'])S(AU[k].g.gain,0,.08);return}
   const v=Math.abs(c.v),rpm=c.rpm,f=42+rpm*118;for(const[o,k]of AU.o)S(o.frequency,f*k,.035);S(AU.lp.frequency,300+rpm*1700+(c.in.thr?900:0),.05);S(AU.eg.gain,c.in.thr?.21:.11);
   S(AU.wind.g.gain,(v/75)**2*.16);S(AU.skid.g.gain,c.air<.05&&(c.drift||(c.in.brk&&v>20))&&!c.off?.13:0,.04);S(AU.skid.b.frequency,1250+v*6);S(AU.nit.g.gain,c.nitro||c.boost>0?.32:0,.08);S(AU.dirt.g.gain,c.off&&v>5?.35:0)}
-const SONG={isle:[0,1],maple:[2,1],snow:[-2,1],city:[-4,1.06]};
+const SONG={isle:[0,1],maple:[2,1],snow:[-2,1],city:[-4,1.06],meadow:[5,1],cherry:[3,.96],desert:[-3,1.02],volcano:[-5,1.06],drive:[0,.74]};
 function music(){const c=AU.c;if(!c||c.state!=='running')return;if(SV.mus===0||document.hidden){AU.nt=c.currentTime+.1;return}
   const[key,sp]=SONG[W?W.T.def.theme:'isle'],race=AU.race,s16=60/(126*sp)/4,N=n=>440*2**((n+key-69)/12),ch=[[57,60,64,67],[53,57,60,64],[48,55,60,64],[55,59,62,67]],D=AU.m;
   if(AU.nt<c.currentTime-.3)AU.nt=c.currentTime+.05;

@@ -1,0 +1,2 @@
+// 새 풍경 보기. T=트랙 번호들(쉼표)
+export default async({ev,shot})=>{await ev('NR.hold=true;NR.SV.seen=1');for(const i of (process.env.T||'4,5,6,9').split(',')){console.log(i,await ev(`(()=>{const t=performance.now();NR.startRace({mode:${i}>9?'time':'race',track:${i}});NR.step(2);return performance.now()-t|0})()`));await shot('w'+i+'_a');for(const s of[9,13]){await ev(`NR.step(${s})`);await shot('w'+i+'_'+s)}console.log(await ev('JSON.stringify([NR.ren.info.render.calls,NR.ren.info.render.triangles,NR.mode])'))}}

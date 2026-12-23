@@ -1,7 +1,7 @@
 // 온라인 두 사람: 방 만들기 → 번호로 들어가기 → 완주 → 대기실 → 다시 출발 → 한 명 나가기
 export default async({p,run,wait})=>{const[a,b]=p,key=async(q,code)=>{await q.cmd('Input.dispatchKeyEvent',{type:'keyDown',code,key:code});await q.cmd('Input.dispatchKeyEvent',{type:'keyUp',code,key:code});await wait(30)};
  const until=async(q,x,s=30)=>{for(let i=0;i<s*5;i++){if(await q.ev(x))return true;await wait(200)}console.log('시간 초과:',x);return false};
- for(const q of p){for(let i=0;i<3;i++)await key(q,'ArrowDown');await key(q,'Enter')}
+ for(const q of p){for(let i=0;i<4;i++)await key(q,'ArrowDown');await key(q,'Enter')}
  await key(a,'ArrowDown');await key(a,'Enter');await until(a,'NR.NET&&NR.NET.code');const code=await a.ev('NR.NET.code');console.log('방 번호',code);
  await key(b,'ArrowDown');await key(b,'ArrowDown');await key(b,'Enter');await b.cmd('Input.insertText',{text:code});await wait(100);await b.shot('n_join');await key(b,'Enter');await until(b,'NR.NET&&NR.NET.friend');await until(a,'NR.NET.friend');await wait(500);
  for(const c of ['ArrowDown','ArrowRight'])await key(a,c);await wait(400);console.log('손님이 본 트랙',await b.ev('NR.NET.set.track'));await a.shot('n_lobbyA');await b.shot('n_lobbyB');await key(a,'ArrowUp');await key(a,'Enter');
