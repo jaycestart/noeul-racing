@@ -195,23 +195,18 @@ const UPS=[['eng','엔진','최고 속도'],['tur','터보','가속'],['tir','�
 const UPCOST=[200,400,700,1100,1600];
 const statOf=(c,u)=>({top:c.top*(1+.018*u.eng),acc:c.acc*(1+.045*u.tur),grip:c.grip*(1+.018*u.tir),nit:c.nit*(1+.08*u.nit)});
 const rateOf=(v,g)=>1.35*g*Math.min(1,v/9)/(1+v/40);
-// 미끄러진 각도에 따라 길을 도는 힘
-const slideTurn=a=>1.62*Math.sin(Math.min(Math.PI/2,a*1.75));
 const cornerV=(k,g)=>20*(-1+Math.sqrt(1+.135*g/Math.max(1e-5,Math.abs(k))));
-function newCar(T,s,lat,st,extra){const p=at(T,s,lat);return Object.assign({x:p.x,y:p.y,z:p.z,vy:0,h:p.th,d:p.th,v:0,st:0,s:((s%T.N)+T.N)%T.N,lap:s<0?-1:0,lat,stat:st,drift:0,dt:0,slip:0,sa:0,gauge:30,boost:0,nitro:false,air:0,coins:0,off:false,mul:1,draft:0,fin:0,stuck:0,laps:[],lapT:0,in:{thr:0,brk:0,steer:0,drift:0,nitro:0},ev:[]},extra)}
+function newCar(T,s,lat,st,extra){const p=at(T,s,lat);return Object.assign({x:p.x,y:p.y,z:p.z,vy:0,h:p.th,d:p.th,v:0,st:0,s:((s%T.N)+T.N)%T.N,lap:s<0?-1:0,lat,stat:st,drift:0,dt:0,slip:0,gauge:30,boost:0,nitro:false,air:0,coins:0,off:false,mul:1,draft:0,fin:0,stuck:0,laps:[],lapT:0,in:{thr:0,brk:0,steer:0,drift:0,nitro:0},ev:[]},extra)}
 function stepCar(T,c,dt){
   const I=c.in,S=c.stat,g=S.grip*gripOf(T,c),ground=c.air<=.02;
   c.st+=clamp(I.steer-c.st,-dt*(I.steer*c.st<0||!I.steer?9:5),dt*(I.steer*c.st<0||!I.steer?9:5));
   // 드리프트
-  if(!c.drift&&I.drift&&Math.abs(I.steer)>.25&&c.v>16&&ground&&c.slip*I.steer>-.1){c.drift=Math.sign(I.steer);c.dt=0;c.sa=Math.max(0,c.slip*c.drift);c.ev.push('drift')}
-  if(c.drift&&(c.v<9||c.dt>.3&&(c.sa<.09||!I.drift&&c.sa<.42))){if(c.dt>.7){const l=c.dt>2?3:c.dt>1.3?2:1;c.boost=Math.max(c.boost,(.35+.3*l)*(1+.2*pt(c,'turbo')));c.ev.push('turbo'+l)}c.drift=0;c.dt=0}
+  if(!c.drift&&I.drift&&Math.abs(c.st)>.25&&c.v>20&&ground){c.drift=Math.sign(c.st);c.dt=0;c.ev.push('drift')}
+  if(c.drift&&(!I.drift||c.v<14)){if(c.dt>.7){const l=c.dt>2?3:c.dt>1.3?2:1;c.boost=Math.max(c.boost,(.35+.3*l)*(1+.2*pt(c,'turbo')));c.ev.push('turbo'+l)}c.drift=0;c.dt=0}
   const r=rateOf(Math.abs(c.v),g)*(ground?1:.25);let w;
-  if(c.drift){c.dt+=dt;
-    // 차 앞머리(sa)가 먼저 돌아가고, 달리던 방향은 관성 때문에 늦게 따라온다. 반대로 꺾거나 키를 놓으면 접지력이 돌아온다
-    const s=I.steer*c.drift;let k=I.drift?(s>0?1.5*s:s<0?3*s:-.35):s>0?-1.1:-3.6+2*Math.min(0,s);if(c.dt<.22&&I.drift)k+=1.3;c.sa=clamp(c.sa+(k-.9*Math.max(0,c.sa-.45))*dt,0,1.12);
-    w=r*c.drift*slideTurn(c.sa)*(I.drift?1:.35);c.gauge=Math.min(100,c.gauge+dt*15*(1+.25*pt(c,'drift')))}else w=r*c.st*(c.v<0?-1:1);
-  c.d-=w*dt;if(c.drift)c.slip=c.drift*c.sa;else{// 드리프트가 끝나면 달리는 방향이 차 앞쪽으로 끌려오며 선다
-    const sl=c.st*.05*Math.min(1,c.v/30),q=(sl-c.slip)*(1-Math.exp(-dt*(Math.abs(c.slip)>.1?6:7)));if(Math.abs(c.slip)>.1&&ground)c.d+=q*.25;c.slip+=q}c.h=c.d-c.slip;
+  // 드리프트는 옆으로 밀리지 않고 더 급하게 도는 것이다. 차 앞머리는 안쪽으로 살짝만 돌아간다
+  if(c.drift){c.dt+=dt;w=r*(.95*c.drift+.6*c.st);c.gauge=Math.min(100,c.gauge+dt*15*(1+.25*pt(c,'drift')))}else w=r*c.st*(c.v<0?-1:1);
+  c.d-=w*dt;const sl=c.drift?c.drift*(.12+.07*c.st*c.drift):c.st*.05*Math.min(1,c.v/30);c.slip+=(sl-c.slip)*Math.min(1,dt*7);c.h=c.d-c.slip;
   // 엔진
   if(c.pt?.regen&&!c.nitro)c.gauge=Math.min(100,c.gauge+dt*1.2*c.pt.regen);
   c.nitro=!!I.nitro&&c.gauge>0&&c.v>5;if(c.nitro){c.gauge=Math.max(0,c.gauge-dt*30/S.nit);if(!c.nOn){c.nOn=1;c.ev.push('nitro')}}else c.nOn=0;
@@ -220,7 +215,7 @@ function stepCar(T,c,dt){
   if(c.off&&!c.boost){const k=.22*pt(c,'offr');top*=lerp(.55,1,k);acc*=lerp(.8,1,k)}
   let a=0;
   if(I.thr&&c.v<top)a=(acc*(1-(c.v/top)**2)+1.5)*I.thr;if(I.brk&&c.v>.5)a=-34;else if(I.brk&&!I.thr)a=c.v>-11?-12:0;else if(!I.thr)a=-Math.sign(c.v)*Math.min(6,Math.abs(c.v)/dt);
-  if(c.v>top)a-=c.off?26:9;if(c.drift)a-=1+17*Math.sin(c.sa)**2*Math.min(1,c.v/45);else a-=Math.abs(c.st)*c.v*.03;
+  if(c.v>top)a-=c.off?26:9;if(c.drift)a-=2.6;else a-=Math.abs(c.st)*c.v*.03;
   if(ground)a-=clamp(c.slope||0,-.2,.2)*8;else a*=.3;
   c.v+=a*dt;
   c.x+=Math.sin(c.d)*c.v*dt;c.z+=Math.cos(c.d)*c.v*dt;
@@ -248,8 +243,8 @@ function think(T,c,cars,P,dt){
   const p=at(T,ts,c.tl),dx=p.x-c.x,dz=p.z-c.z,e=wrapA(c.d-Math.atan2(dx,dz)),need=2*Math.max(6,c.v)*Math.sin(clamp(e,-1.4,1.4))/Math.max(6,Math.hypot(dx,dz)),r=rateOf(Math.max(4,c.v),g);
   let lim=1e9,mk=0;for(let k=0;k<44;k++){const i=((c.s|0)+k)%N,kk=Math.abs(T.lk[i]);if(k<14)mk=Math.max(mk,kk);const vc=cornerV(kk,g*P.corner*1.12);lim=Math.min(lim,Math.sqrt(vc*vc+2*24*Math.max(0,k*STEP-4)))}
   const rq=need/r;
-  if(!c.drift)I.drift=Math.abs(rq)>.92&&c.v>26&&mk>.009&&P.corner>.86?1:0;else if(c.dt>.25&&(Math.abs(rq)<.55||rq*c.drift<0))I.drift=0;
-  if(c.drift){const q=Math.asin(clamp(rq*c.drift/1.62,0,.99))/1.75;I.steer=clamp((q-c.sa)*7,-1,1)*c.drift}else I.steer=clamp(rq*1.15,-1,1);
+  if(!c.drift)I.drift=Math.abs(rq)>.92&&c.v>26&&mk>.009&&P.corner>.86?1:0;else if(Math.abs(rq)<.5||rq*c.drift<0)I.drift=0;
+  I.steer=clamp(c.drift?(rq-.95*c.drift)/.6:rq*1.15,-1,1);
   I.brk=c.v>lim+1.5?1:0;I.thr=I.brk?0:1;I.nitro=!I.brk&&mk<.006&&(c.nitro?c.gauge>2:c.gauge>55&&c.rnd()<P.nit*dt*1.5)?1:0;
   if(c.v<3)c.stuck+=dt;else c.stuck=0;if(c.stuck>2.5)respawn(T,c)}
 // 운전 도우미(모바일 기본): u(-1~1) 는 '길을 기준으로' 옆으로 가라는 뜻이다. 가만히 두면 길을 따라가고, 급한 코너 앞에서는 저절로 줄인다
@@ -258,10 +253,11 @@ function assist(T,c,I,u){
   const N=T.N,g=c.stat.grip*gripOf(T,c),L=9+c.v*.42,m=T.hw-2,p=at(T,c.s+L/STEP,clamp(u?c.lat+u*(5+c.v*.06):c.lat*.9,-m,m)),dx=p.x-c.x,dz=p.z-c.z,e=wrapA(c.d-Math.atan2(dx,dz)),rq=2*c.v*Math.sin(clamp(e,-1.4,1.4))/Math.max(6,Math.hypot(dx,dz))/rateOf(c.v,g);
   let lim=1e9,k0=0;for(let k=0;k<40;k++){const kk=T.K[((c.s|0)+k)%N];if(k<9&&Math.abs(kk)>Math.abs(k0))k0=kk;const vc=cornerV(kk,g*(I.drift?1.25:1.06));lim=Math.min(lim,Math.sqrt(vc*vc+2*24*Math.max(0,k*STEP-6)))}
   // 드리프트는 방향을 안 눌러도 코너 쪽으로 걸린다
-  if(I.drift&&!c.drift){const q=u||(Math.abs(k0)>.005?Math.sign(k0):0);if(q){I.steer=q;return}I.drift=0}
-  if(c.drift){const q=Math.asin(clamp(rq*c.drift/1.62,I.drift?.3:0,.99))/1.75;I.steer=clamp((q-c.sa)*7,-1,1)*c.drift}else I.steer=clamp(rq*1.15,-1,1);
+  if(I.drift&&!c.drift){const q=Math.abs(k0)>.005?Math.sign(k0):u;if(q&&rq*q>.6){I.steer=q;return}I.drift=0}
+  if(c.drift&&c.dt>.3&&rq*c.drift<.25)I.drift=0;
+  I.steer=clamp(c.drift&&I.drift?(rq-.95*c.drift)/.6:rq*1.15,-1,1);
   if(c.v>lim+3&&!I.brk){I.brk=1;I.thr=0;I.nitro=0}}
-function respawn(T,c){const p=at(T,c.s,0);c.x=p.x;c.z=p.z;c.y=p.y;c.d=c.h=p.th;c.v=12;c.vy=0;c.drift=0;c.slip=0;c.sa=0;c.stuck=0;c.lat=0;c.gy=p.y}
+function respawn(T,c){const p=at(T,c.s,0);c.x=p.x;c.z=p.z;c.y=p.y;c.d=c.h=p.th;c.v=12;c.vy=0;c.drift=0;c.slip=0;c.stuck=0;c.lat=0;c.gy=p.y}
 function collide(cars){for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const a=cars[i],b=cars[j],dx=b.x-a.x,dz=b.z-a.z;if(dx*dx+dz*dz>25||Math.abs(a.y-b.y)>1.6)continue;
   const h=a.d,fx=Math.sin(h),fz=Math.cos(h),f=dx*fx+dz*fz,l=-dx*fz+dz*fx,pf=4.3-Math.abs(f),pl=1.98-Math.abs(l);if(pf<=0||pl<=0)continue;
   let nx,nz,p;if(pl<pf*.6){const s=l<0?-1:1;nx=-fz*s;nz=fx*s;p=pl}else{const s=f<0?-1:1;nx=fx*s;nz=fz*s;p=pf}
@@ -772,7 +768,7 @@ const M_set=back=>({title:'설정',back:()=>{save();back()},items:()=>[{t:'모�
 const HELP=`<table class="help"><tr><td><b>↑</b> <b>W</b></td><td>가속</td></tr><tr><td><b>↓</b> <b>S</b></td><td>브레이크, 멈추면 후진</td></tr><tr><td><b>←→</b> <b>A D</b></td><td>방향</td></tr><tr><td><b>Space</b></td><td>드리프트 (방향키와 함께 누르고 있기)</td></tr><tr><td><b>Shift</b> 또는 <b>X</b></td><td>니트로 부스트 (누르고 있기)</td></tr><tr><td><b>C</b></td><td>시점 바꾸기</td></tr><tr><td><b>R</b></td><td>길 가운데로 돌아오기</td></tr><tr><td><b>Backspace</b></td><td>연습 맵 처음부터 달리기</td></tr><tr><td><b>Esc</b></td><td>멈춤</td></tr></table>`;
 const HELPT=`<table class="help"><tr><td><b>◀ ▶</b></td><td>옆으로 가기. 안 누르면 길을 따라 저절로 꺾인다</td></tr><tr><td><b>드리프트</b></td><td>코너에서 누르고 있기</td></tr><tr><td><b>부스트</b></td><td>한 번 누르면 켜지고, 다시 누르면 꺼진다</td></tr><tr><td><b>브레이크</b></td><td>느려지고, 멈추면 후진</td></tr><tr><td><b>위쪽 작은 단추</b></td><td>멈춤, 시점, 길로 돌아오기, 처음부터(연습)</td></tr></table>`;
 const HELP2=`<table class="help two"><tr><td></td><td>1P (위 화면)</td><td>2P (아래 화면)</td></tr><tr><td>가속·브레이크</td><td><b>W</b> <b>S</b></td><td><b>↑</b> <b>↓</b></td></tr><tr><td>방향</td><td><b>A</b> <b>D</b></td><td><b>←</b> <b>→</b></td></tr><tr><td>드리프트</td><td><b>Space</b></td><td><b>.</b> 또는 <b>오른쪽 Ctrl</b></td></tr><tr><td>니트로 부스트</td><td><b>왼쪽 Shift</b> 또는 <b>F</b></td><td><b>오른쪽 Shift</b> 또는 <b>/</b></td></tr><tr><td>길로 돌아오기</td><td><b>R</b></td><td><b>,</b></td></tr></table>`;
-const M_help=(back,t='돌아가기')=>({title:'조작법',items:()=>[{t,go:back}],back,head:()=>(SV.touch?HELPT:HELP)+'<ul><li>드리프트는 차 옆으로 미끄러집니다. 안쪽으로 계속 꺾으면 더 많이 미끄러지고, 반대로 꺾으면 바로 섭니다.</li><li>오래 미끄러질수록 끝날 때 가속을 받고 니트로가 찹니다. 불꽃이 파랑, 주황, 보라로 바뀝니다.</li><li>앞차 바로 뒤를 따라가면 바람 저항이 줄어 빨라집니다.</li>'+(SV.touch?'':'<li>신호가 1일 때 ↑를 누르기 시작하면 출발 가속을 받습니다.</li>')+'</ul>'});
+const M_help=(back,t='돌아가기')=>({title:'조작법',items:()=>[{t,go:back}],back,head:()=>(SV.touch?HELPT:HELP)+'<ul><li>드리프트를 누르고 있으면 코너를 더 급하게 돕니다. 놓으면 바로 똑바로 갑니다.</li><li>드리프트를 오래 할수록 끝날 때 가속을 받고 니트로가 찹니다. 불꽃이 파랑, 주황, 보라로 바뀝니다.</li><li>앞차 바로 뒤를 따라가면 바람 저항이 줄어 빨라집니다.</li>'+(SV.touch?'':'<li>신호가 1일 때 ↑를 누르기 시작하면 출발 가속을 받습니다.</li>')+'</ul>'});
 const M_pause=()=>({title:'잠시 멈춤',noBar:1,back:resume,head:()=>{const L=R.me.laps;return R.free&&L.length?`<table class="rs"><tr class="me"><td>이번에 가장 빠른 기록</td><td>${fmt(Math.min(...L))}</td></tr><tr><td>마지막 기록</td><td>${fmt(L.at(-1))}</td></tr><tr><td>벽에 부딪힌 횟수</td><td>${R.st.hit}번</td></tr><tr><td>길 밖으로 나간 시간</td><td>${R.st.off.toFixed(1)}초</td></tr></table>`:''},items:()=>R.drive?[{t:'계속 달리기',go:resume},{t:'자동 운전',v:R.ap?'켬':'끔',lr:()=>{R.ap=R.ap?0:38}},{t:'시간',v:DTIME[SV.dv.t][0],lr:d=>{SV.dv.t=(SV.dv.t+d+DTIME.length)%DTIME.length;RO.dv.t=SV.dv.t;W.p=DTIME[SV.dv.t][2]}},{t:'설정',go:()=>open(M_set(()=>open(M_pause(),3)))},{t:'조작법',go:()=>open(M_help(()=>open(M_pause(),4)))},{t:'그만두기',go:()=>{save();toTitle();open(M_prac(),2)}}]:R.mode==='net'?[{t:'계속 달리기',go:resume},{t:'방 나가기',go:()=>{netLeave();toTitle()}}]:[{t:'계속 달리기',go:resume},{t:R.free?'처음부터 달리기':'다시 시작',go:()=>startRace(RO)},{t:'설정',go:()=>open(M_set(()=>open(M_pause(),2)))},{t:'조작법',go:()=>open(R.p2?M_help2(()=>open(M_pause(),3)):M_help(()=>open(M_pause(),3)))},{t:'그만두기',go:()=>{const f=R.free,tk=RO.track;toTitle();if(f){const q=ALL[tk],L=PRAC.filter(e=>e.g===q.g);open(M_plist(q.g),L.indexOf(q))}}}]});
 
 // ---- 08a_link.js
