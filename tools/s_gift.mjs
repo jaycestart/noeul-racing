@@ -7,4 +7,4 @@ export default async({ev,wait,cmd,shot})=>{const st=()=>ev(`JSON.stringify({기�
  const C=process.env.C;if(C==='0')await go('nam, 계정 기록 있음','nam',{s:JSON.stringify({gold:1500,xp:50,own:[0,2]}),ts:5});if(C==='1')await go('nam, 기록 없음','nam',null);if(C==='2')await go('다른 사람','kim',{s:JSON.stringify({gold:1500,xp:50,own:[0]}),ts:5});
  if(C==='4')await go('nam, 서버 실패','nam',null);if(C==='3')await go('nam, 양쪽 다 기록','nam',{s:JSON.stringify({gold:1500,xp:50,own:[0]}),ts:5},{gold:70,xp:9})
  const I=process.env.ID;if(C==='5')await go('바이크, 계정 기록 있음',I,{s:JSON.stringify({gold:1500,xp:50,own:[0,2]}),ts:5});if(C==='6')await go('바이크, 기록 없음',I,null);if(C==='7')await go('바이크, 이미 있음',I,{s:JSON.stringify({gold:1500,xp:50,own:[0,13]}),ts:5});
- if(C==='8'){await go('바이크, 화면',I,{s:JSON.stringify({gold:1500,xp:50,own:[0]}),ts:5});await shot('gift2')}}
+ if(C==='8'){await go('바이크, 화면',I,{s:JSON.stringify({gold:1500,xp:50,own:[0]}),ts:5});await shot('gift2')} if(C==='9')await go('nam, 골드는 이미 받음','nam',{s:JSON.stringify({gold:71500,xp:50,own:[0,9],g1:1}),ts:5})}
