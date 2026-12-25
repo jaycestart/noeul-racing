@@ -806,7 +806,7 @@ function menuKey(k){const its=MN.items(),n=its.length;if(k==='ArrowUp'||k==='Arr
   else if(k==='Enter'){const q=its[sel];if(q?.go){sfx('ok');q.go()}else if(q?.lr){q.lr(1);sfx('move');save();show()}}
   else if(k==='Escape'&&MN.back){sfx('move');MN.back()}}
 const cyc=(o,k,n)=>d=>{o[k]=(o[k]+d+n)%n};
-const M_title=()=>({logo:1,items:()=>[{t:'단판 레이스',go:()=>open(M_track('race'),SV.track)},{t:'그랑프리',go:()=>open(M_gp())},{t:'타임 어택',go:()=>open(M_track('time'),SV.track)},{t:'연습장',go:()=>open(M_prac())},{t:'친구와 달리기',go:()=>open(M_friend())},{t:'차고',go:()=>open(M_garage())},{t:'설정',go:()=>open(M_set(()=>open(M_title(),6)))},{t:'조작법',go:()=>open(M_help(()=>open(M_title(),7)))},{t:window.PV?.user?'내 계정':'로그인',v:window.PV?.user?.id,go:openAcct}],foot:()=>['트랙 하나를 골라 7대와 겨룹니다.','세 가지 컵에서 네 트랙씩 이어 달려 점수로 우승을 가립니다.','혼자 달리며 내 최고 기록의 유령차와 겨룹니다.','직선과 코너를 따로 연습하거나, 끝없는 길을 혼자 편하게 달립니다.','한 화면을 나눠 둘이 달리거나, 방 번호로 온라인에서 만납니다.','차 열 대를 모으고, 강화하고, 특수 부품을 답니다.','모바일 모드, 그래픽, 소리, 자동 가속','키보드 사용법','PLAYVERSE 아이디로 기록을 저장합니다. 다른 기기에서도 이어집니다.'][sel]});
+const M_title=()=>({logo:1,items:()=>[{t:'단판 레이스',go:()=>open(M_track('race'),SV.track)},{t:'그랑프리',go:()=>open(M_gp())},{t:'타임 어택',go:()=>open(M_track('time'),SV.track)},{t:'연습장',go:()=>open(M_prac())},{t:'친구와 달리기',go:()=>open(M_friend())},{t:'차고',go:()=>open(M_garage())},{t:'설정',go:()=>open(M_set(()=>open(M_title(),6)))},{t:'조작법',go:()=>open(M_help(()=>open(M_title(),7)))},{t:window.PV?.user?'내 계정':'로그인',v:window.PV?.user?.id,go:openAcct}],foot:()=>['트랙 하나를 골라 7대와 겨룹니다.','세 가지 컵에서 네 트랙씩 이어 달려 점수로 우승을 가립니다.','혼자 달리며 내 최고 기록의 유령차와 겨룹니다.','직선과 코너를 따로 연습하거나, 끝없는 길을 혼자 편하게 달립니다.','한 화면을 나눠 둘이 달리거나, 방 번호로 온라인에서 만납니다.','차 열 대를 모으고, 강화하고, 특수 부품을 답니다.','모바일 모드, 그래픽, 소리, 자동 가속','키보드 사용법','RIFTARC 아이디로 기록을 저장합니다. 다른 기기에서도 이어집니다.'][sel]});
 const locked=i=>lvOf().l<TRACKS[i].lv;
 const M_track=mode=>({title:mode==='time'?'타임 어택':'단판 레이스',back:()=>open(M_title(),mode==='time'?2:0),two:1,onSel:i=>{SV.track=i},items:()=>TRACKS.map((t,i)=>({t:t.name,v:locked(i)?`레벨 ${t.lv}에 열림`:'★'.repeat(t.diff),dim:locked(i),go:()=>{if(locked(i)){sfx('no');return}SV.track=i;save();startRace({mode,track:i})}})),lr:mode==='race'?cyc(SV,'diff',3):null,
   head:()=>mode==='race'?`<div class="dif">${DN.map((d,i)=>`<span class="${i===SV.diff?'on':''}">${d}</span>`).join('')}</div>`:'',side:i=>{const t=TRACKS[i],b=SV.best[t.id]||{};return`${mapSvg(i)}<h3>${t.name}</h3><p>${t.sub}</p><table><tr><td>길이</td><td>${(getT(i).len/1000).toFixed(1)}km × ${t.laps}바퀴</td></tr><tr><td>최고 한 바퀴</td><td>${fmt(b.lap)}</td></tr><tr><td>최고 완주</td><td>${fmt(b.total)}</td></tr></table>`},keys:'<b>↑↓</b> 트랙 '+(mode==='race'?'<b>←→</b> 난이도 ':'')+'<b>Enter</b> 출발 <b>Esc</b> 뒤로'});
@@ -1145,8 +1145,8 @@ function netTick(dt){const n=NET;if(!n||!R||R.mode!=='net'||n.lost)return;n.tx+=
   for(const id of n.live.keys()){if(!n.link.relay(id))n.link.to(id,o);else if(s){const b=n.box.get(id);n.link.to(id,{...o,c:[...c,...Object.values(b||{})]});n.box.delete(id)}}}
 
 // ---- 08c_account.js
-// PLAYVERSE 통합 계정: 골드, 차, 기록을 계정에 저장한다. 창과 로그인 상태는 포털의 account.js 가 맡는다
-const PV_SRC=(/^(jaycestart\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)?'':'https://jaycestart.github.io')+'/playverse/account.js?v=1';
+// RIFTARC 통합 계정: 골드, 차, 기록을 계정에 저장한다. 창과 로그인 상태는 포털의 account.js 가 맡는다
+const PV_SRC=(/^(jaycestart\.github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname)?'':'https://jaycestart.github.io')+'/riftarc/account.js?v=1';
 const reTitle=()=>{if(mode==='menu'&&MN?.logo)show()};let pvP=null;
 const pvLoad=()=>pvP||(pvP=new Promise((ok,no)=>{const s=document.createElement('script');s.src=PV_SRC;s.onload=ok;s.onerror=()=>{pvP=null;s.remove();no()};document.head.append(s)}).then(()=>{
   const put=d=>{const q=Object.assign(JSON.parse(JSON.stringify(DEF)),d);for(const k in SV)delete SV[k];Object.assign(SV,q);save();if(mode==='menu'){setShow(SV.car);reTitle()}};
