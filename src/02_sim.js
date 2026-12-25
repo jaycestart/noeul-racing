@@ -9,7 +9,13 @@ const CARS=[
  {id:'galaxy',name:'은하 LM',price:50000,desc:'내구 레이스를 달리던 긴 꼬리',top:78,acc:26,grip:1.27,nit:1.35,shape:6,col:5},
  {id:'dusk',name:'황혼 V',price:70000,desc:'칼날처럼 납작한 쐐기',top:80,acc:28,grip:1.26,nit:1.4,shape:7,col:10},
  {id:'polar',name:'백야 E',price:95000,desc:'소리 없이 튀어 나가는 전기차',top:79,acc:33,grip:1.31,nit:1.3,shape:8,col:9},
- {id:'zero',name:'천둥 제로',price:130000,desc:'모든 것이 최고인 꿈의 차',top:84,acc:32,grip:1.34,nit:1.5,shape:9,col:6}];
+ {id:'zero',name:'천둥 제로',price:130000,desc:'네 바퀴 가운데 가장 빠른 꿈의 차',top:84,acc:32,grip:1.34,nit:1.5,shape:9,col:6},
+ // 오토바이: 가속이 빠르고 폭이 좁아 틈으로 빠져나가지만, 코너는 같은 값의 차보다 약하다
+ {id:'swallow',name:'제비 125',price:5000,desc:'오토바이 · 가볍게 튀어 나가는 첫 오토바이',top:62,acc:23,grip:1.05,nit:1,bike:1,col:3},
+ {id:'falcon',name:'송골매 600',price:30000,desc:'오토바이 · 바람을 가르는 스포츠 바이크',top:73,acc:30,grip:1.16,nit:1.2,bike:1,col:1},
+ {id:'panther',name:'흑표 1000',price:85000,desc:'오토바이 · 앞바퀴가 들리는 슈퍼바이크',top:81,acc:34,grip:1.22,nit:1.35,bike:1,col:6},
+ {id:'ghost',name:'유령 제로',price:150000,desc:'오토바이 · 소리 없이 사라지는 전기 바이크',top:85,acc:37,grip:1.27,nit:1.5,bike:1,col:9}];
+const HL=c=>CARS[c.car]?.bike?1.25:2.15,HW=c=>CARS[c.car]?.bike?.48:.99;
 // 특수 부품: 차마다 세 개까지 단다. 단계(1~3)는 모든 차가 함께 쓴다
 const PLV=['','Ⅰ','Ⅱ','Ⅲ'],PSLOT=3,PARTS=[
  {id:'mag',name:'동전 자석',col:'#ffd040',cost:2000,ef:l=>`동전을 ${(1.9+1.3*l).toFixed(1)}m 옆에서도 끌어온다`},
@@ -93,15 +99,16 @@ function assist(T,c,I,u){
   if(c.v>lim+3&&!I.brk){I.brk=1;I.thr=0;I.nitro=0}}
 function respawn(T,c){const p=at(T,c.s,0);c.x=p.x;c.z=p.z;c.y=p.y;c.d=c.h=p.th;c.v=12;c.vy=0;c.drift=0;c.slip=0;c.stuck=0;c.lat=0;c.gy=p.y}
 function collide(cars){for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const a=cars[i],b=cars[j],dx=b.x-a.x,dz=b.z-a.z;if(dx*dx+dz*dz>25||Math.abs(a.y-b.y)>1.6)continue;
-  const h=a.d,fx=Math.sin(h),fz=Math.cos(h),f=dx*fx+dz*fz,l=-dx*fz+dz*fx,pf=4.3-Math.abs(f),pl=1.98-Math.abs(l);if(pf<=0||pl<=0)continue;
+  const h=a.d,fx=Math.sin(h),fz=Math.cos(h),f=dx*fx+dz*fz,l=-dx*fz+dz*fx,pf=HL(a)+HL(b)-Math.abs(f),pl=HW(a)+HW(b)-Math.abs(l);if(pf<=0||pl<=0)continue;
   let nx,nz,p;if(pl<pf*.6){const s=l<0?-1:1;nx=-fz*s;nz=fx*s;p=pl}else{const s=f<0?-1:1;nx=fx*s;nz=fz*s;p=pf}
   if(a.net&&b.net)continue;const wa=a.net?0:b.net?1:.5,wb=1-wa;a.x-=nx*p*wa;a.z-=nz*p*wa;b.x+=nx*p*wb;b.z+=nz*p*wb;
   let ax=Math.sin(a.d)*a.v,az=Math.cos(a.d)*a.v,bx=Math.sin(b.d)*b.v,bz=Math.cos(b.d)*b.v;const rv=(ax-bx)*nx+(az-bz)*nz;if(rv<=0)continue;const J=rv*.62;ax-=nx*J;az-=nz*J;bx+=nx*J;bz+=nz*J;
   for(const[c,x,z]of[[a,ax,az],[b,bx,bz]]){if(c.net)continue;const v=Math.hypot(x,z);if(c.v>2&&v>2){let nd=wrapA(Math.atan2(x,z)-c.d);c.d+=clamp(nd,-.12,.12);c.v=v}else if(c.v>=0)c.v=v*Math.sign(x*Math.sin(c.d)+z*Math.cos(c.d)||1)}
   if(rv>2.5){a.ev.push('bump');b.ev.push('bump')}}}
-// 경주 한 판
+// 경주 한 판. 사람들은 출발선 뒤쪽 자리에 나란히 선다
+const slotOf=(k,bots)=>bots?Math.min(4,8-k):0;
 function newRace(T,o){// o: mode, diff, pstat, pcar, laps, seed
-  const r=rng(o.seed||1),hu=o.humans,n=o.mode==='time'?1:hu&&!o.bots?hu.length:8,cars=[],slot0=hu?Math.min(4,n-2):0,slot=hu?slot0+(o.local||0):o.mode==='time'?0:o.slot??5;
+  const r=rng(o.seed||1),hu=o.humans,n=o.mode==='time'?1:hu&&!o.bots?hu.length:8,cars=[],slot0=hu?slotOf(hu.length,o.bots):0,slot=hu?slot0+(o.local||0):o.mode==='time'?0:o.slot??5;
   const R={T,mode:o.mode,np:o.pt?Object.keys(o.pt).length:0,diff:o.diff,laps:o.laps||T.def.laps,cars,t:0,cd:3.6,phase:'grid',P:AIP[o.diff]};
   const names=['한별','도윤','서리','마루','가온','누리','하람','보라'];
   const base=statOf(CARS[Math.min(4,o.diff+1)],{eng:0,tur:0,tir:0,nit:0});

@@ -1,20 +1,20 @@
-// 끝말잇기(kkeutmal/link.js)의 연결 코드를 옮겨 왔다. 두 사람을 방 번호로 잇는다.
+// 끝말잇기(kkeutmal/link.js)의 연결 코드를 옮겨 와 여덟 명까지 늘렸다.
 const LINK=(()=>{
-// 방 번호로 두 사람을 잇는다.
+// 방 번호로 방장과 손님들을 잇는다.
 //  1) PeerJS 안내소 → 브라우저끼리 직접 연결
 //  2) 공개 MQTT 중계 서버(쪽지함) → 브라우저끼리 직접 연결 (안내소가 막혔을 때)
 //  3) 직접 연결이 안 되는 인터넷이면 쪽지함으로 계속 주고받는다
 // (2026-12 ntfy.sh 는 웹페이지에서 보내는 쪽지를 403 blocked 로 거절해서 쓰지 않는다)
 // 쪽지 내용은 두 사람만 아는 열쇠(ECDH → AES-GCM)로 잠근다.
-const VER = 1, ID = c => 'noeul-racing-v1-' + c, BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], TOPIC = c => 'noeul-racing/v1/' + c;
+const VER = 2, MAX = 8, ID = c => 'noeul-racing-v1-' + c, BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], TOPIC = c => 'noeul-racing/v1/' + c;
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
 const HOLD = 30000; // 끊긴 친구를 기다려 주는 시간
 const WHY = {
   blocked: '연결을 도와주는 서버에 닿지 않아요. 인터넷이 막고 있을 수 있으니 휴대폰 핫스팟으로 바꿔 보세요.',
   none: '그 번호의 방을 찾지 못했어요. 번호가 맞는지, 방장 화면이 켜져 있는지 확인해 주세요.',
   ice: '친구의 방은 찾았지만 연결되지 않았어요. 잠시 뒤 다시 해 보세요.',
-  full: '이미 두 사람이 있는 방이에요.', ver: '게임 버전이 달라요. 두 사람 모두 새로고침해 주세요.',
-  gone: '친구와 연결이 끊겼어요.', left: '친구가 방을 나갔어요.',
+  full: '방이 가득 찼어요. 한 방에 여덟 명까지 들어갈 수 있어요.', ver: '게임 버전이 달라요. 모두 새로고침해 주세요.',
+  gone: '방장과 연결이 끊겼어요.', left: '방장이 방을 닫았어요.',
 };
 const force = new URLSearchParams(location.search).get('net'); // 시험용: box | relay
 
@@ -98,28 +98,28 @@ function heartbeat(p) {
 }
 
 // ---- 방장 ----
-// on: code(번호) join(이름) msg(글) drop() back() gone(이유) fail(이유)
+// 여러 손님을 받는다. 손님마다 자리 번호(1~7)가 있고, 손님끼리는 방장을 거쳐 이야기한다
+// on: code(번호) join(자리,이름) msg(자리,글) drop(자리) back(자리) gone(자리,이유) fail(이유)
 function host(myName, on) {
-  let code = '', peer = null, box = null, dead = false, shown = false, boxUp = false, peerUp = false, again = 0, seat = null; const wait = new Map();
+  let code = '', peer = null, box = null, dead = false, shown = false, boxUp = false, peerUp = false, again = 0; const wait = new Map(), seats = new Map();
   const ready = () => { if (!dead && !shown) { shown = true; clearTimeout(limit); on.code(code); } };
-  const clearSeat = why => { if (!seat) return; clearTimeout(seat.t); seat.stop?.(); const s = seat; seat = null; s.p?.close(); on.gone(why); };
+  const clearSeat = (s, why) => { if (seats.get(s.id) !== s) return; clearTimeout(s.t); s.stop?.(); seats.delete(s.id); s.p?.close(); on.gone(s.id, why); };
   const accept = p => {
-    let mine = false;
+    let mine = null;
     p.ondata = o => {
       if (dead) return;
-      if (mine) { if (seat?.p !== p) return; if (o.t === 'bye') return clearSeat('left'); return on.msg(o); }
+      if (mine) { if (mine.p !== p || seats.get(mine.id) !== mine) return; if (o.t === 'bye') return clearSeat(mine, 'left'); return on.msg(mine.id, o); }
       if (o.t !== 'join') return;
       const no = why => { p.send({ t: 'no', why }); setTimeout(p.close, 600); };
       if (o.v !== VER) return no('ver');
-      const name = cleanName(o.name);
-      if (seat) {
-        if (o.key !== seat.key) return no('full');
-        clearTimeout(seat.t); seat.stop?.(); const old = seat.p; seat.p = p; mine = true; if (old && old !== p) old.close();
-        p.send({ t: 'seat', key: seat.key, name: myName }); seat.stop = heartbeat(p); return on.back();
-      }
-      mine = true; seat = { key: rid(9), p, name }; p.send({ t: 'seat', key: seat.key, name: myName }); seat.stop = heartbeat(p); on.join(name);
+      const name = cleanName(o.name), old = o.key && [...seats.values()].find(s => s.key === o.key);
+      const sit = s => { mine = s; s.p = p; p.send({ t: 'seat', key: s.key, name: myName }); s.stop = heartbeat(p); };
+      if (old) { clearTimeout(old.t); old.stop?.(); const was = old.p; sit(old); if (was && was !== p) was.close(); return on.back(old.id); }
+      let id = 1; while (seats.has(id)) id++;
+      if (id >= MAX) return no('full');
+      const s = { id, key: rid(9), p, name }; seats.set(id, s); sit(s); on.join(id, name);
     };
-    p.onclose = () => { if (dead || seat?.p !== p) return; seat.stop?.(); seat.p = null; on.drop(); seat.t = setTimeout(() => clearSeat('gone'), HOLD); };
+    p.onclose = () => { const s = mine; if (dead || !s || s.p !== p || seats.get(s.id) !== s) return; s.stop?.(); s.p = null; on.drop(s.id); s.t = setTimeout(() => clearSeat(s, 'gone'), HOLD); };
   };
   const viaPeer = () => {
     if (dead || force) return;
@@ -142,7 +142,7 @@ function host(myName, on) {
         const q = wait.get(g.g);
         if (g.k && q) { if (q.offer) bx.post(q.offer); } // 답이 사라졌을 수 있으니 다시 보낸다
         else if (g.k) {
-          if (wait.size >= 12) wait.delete(wait.keys().next().value);
+          if (wait.size >= 40) wait.delete(wait.keys().next().value);
           const s = { key: null, pc: null, rp: null }; wait.set(g.g, s);
           const k = await newKeys(); s.key = await shared(k.priv, g.k);
           const pc = s.pc = new RTCPeerConnection(ICE), p = rtcPipe(pc); accept(p); p.use(pc.createDataChannel('g', { ordered: true }));
@@ -159,9 +159,9 @@ function host(myName, on) {
   const start = () => { clearTimeout(again); box?.close(); wait.clear(); boxUp = false; code = String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000); viaBox(); viaPeer(); };
   const wake = () => { if (document.visibilityState === 'visible' && !dead && peer && !peer.destroyed && peer.disconnected) try { peer.reconnect(); } catch { } };
   const limit = setTimeout(() => { if (!shown && !dead) { close(); on.fail('blocked'); } }, 25000);
-  const close = () => { if (dead) return; seat?.p?.send({ t: 'bye' }); dead = true; clearTimeout(limit); clearTimeout(again); clearTimeout(seat?.t); seat?.stop?.(); removeEventListener('pagehide', close); document.removeEventListener('visibilitychange', wake); const s = seat, p = peer; setTimeout(() => { box?.close(); s?.p?.close(); p?.destroy(); }, 500); };
+  const close = () => { if (dead) return; const all = [...seats.values()]; for (const s of all) s.p?.send({ t: 'bye' }); dead = true; clearTimeout(limit); clearTimeout(again); for (const s of all) { clearTimeout(s.t); s.stop?.(); } removeEventListener('pagehide', close); document.removeEventListener('visibilitychange', wake); const p = peer; setTimeout(() => { box?.close(); for (const s of all) s.p?.close(); p?.destroy(); }, 500); };
   addEventListener('pagehide', close); document.addEventListener('visibilitychange', wake); start();
-  return { send: o => seat?.p?.send(o), close, get relay() { return !!seat?.p?.relay; } };
+  return { send(o) { for (const s of seats.values()) s.p?.send(o); }, to(id, o) { seats.get(id)?.p?.send(o); }, relay: id => !!seats.get(id)?.p?.relay, close };
 }
 
 // ---- 손님 ----
@@ -229,4 +229,4 @@ function guest(code, myName, on) {
 }
 const cleanName = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 8) || '친구';
 
-return{host,guest,WHY,cleanName}})();
+return{host,guest,WHY,MAX,cleanName}})();
